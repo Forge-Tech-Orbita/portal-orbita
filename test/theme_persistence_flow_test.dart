@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_grades_repository.dart';
+import 'notices_fixtures.dart';
 import 'helpers.dart';
 
 void main() {
@@ -45,6 +46,7 @@ void main() {
         key: UniqueKey(),
         authRepository: auth,
         gradesRepository: FakeGradesRepository(),
+        noticesRepository: FakeNoticesRepository(),
         preferences: prefs,
       ),
     );

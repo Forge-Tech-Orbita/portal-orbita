@@ -29,7 +29,7 @@ e à próxima aula da Home.
 | D05 | Fechar origem e entrega inicial de notificações e como impedir que uma excluída reapareça; definir consulta do badge | S05 | Pendente |
 | D06 | Aprovar identidade dos funcionários, fonte de papéis/vínculos, resolução de sessão, rotas e separação da demo | S11–S14 | Pendente |
 | D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | Pendente |
-| D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Pendente |
+| D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Fonte, fuso, público e cancelados aprovados para S15/S18. Confirmação/cancelamento de presença (S16/S17): pendente |
 | D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Pendente por sessão |
 | D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Pendente |
 | D11 | Confirmar servidor, HTTPS, volume persistente, API autorizadora e manutenção | S21 | Pendente |
@@ -149,7 +149,7 @@ pendente**.
 | S12 | — | Depende de S11 | — | — |
 | S13 | — | Depende de S11 | — | — |
 | S14 | — | Depende de S11 e D07 | — | — |
-| S15 | — | Planejada | — | — |
+| S15 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/ler-mural-remoto` / PR e SHA a registrar | D08 (padrões aprovados): `institutions/{inst}/courses/{curso}/notices/{id}` (`title`, `body`, `category`, `publishedAt`, `status` active/cancelled, `author?`, `event?` {`startsAt`, `place`, `askConfirmation`}), público = curso inteiro, fuso de Brasília, cancelados aparecem rotulados, limite 20, `Source.server`, sem índice composto. Home e Avisos compartilham `NoticesController`; `demoNotices` virou fixture de teste. Regra de leitura só do próprio curso/instituição, sem escrita por clientes. 278 testes Flutter e 13 no emulador aprovados; build Web ok. Pendências (exigem autorização): publicar `firestore.rules` e provisionar avisos fictícios no projeto real; conferência no celular. `app.dart`, Home e regras compartilhados com S05/S10/S20: reconciliar na integração. |
 | S16 | — | Depende de S15 | — | — |
 | S17 | — | Depende de S13 e S16 | — | — |
 | S18 | — | Depende de S15 | — | — |

@@ -94,6 +94,17 @@ before(async () => {
       )).status, 200);
     }
   }
+  for (const [institution, course] of [
+    ['inst-demo', 'si'], ['inst-demo', 'adm'], ['inst-horizonte', 'si'],
+  ]) {
+    assert.equal((await request(
+      `institutions/${institution}/courses/${course}/notices/aviso-1`,
+      'owner', 'PATCH', {
+        title: `Aviso ${institution}/${course}`, body: 'Texto', category: 'academic',
+        status: 'active', publishedAt: '2026-11-29T10:00:00Z',
+      },
+    )).status, 200);
+  }
 });
 
 function queryGrades(uid, token, filters = {
@@ -267,4 +278,60 @@ test('catálogo permite ler inativos, mas a consulta de ativos os exclui e isola
     ['si'],
   );
   assert.equal((await query(c.token)).status, 403);
+});
+
+function queryNotices(institution, course, token) {
+  return fetch(`${base}/institutions/${institution}/courses/${course}:runQuery`, {
+    method: 'POST',
+    headers: {
+      ...(token ? {Authorization: `Bearer ${token}`} : {}),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({structuredQuery: {
+      from: [{collectionId: 'notices'}],
+      orderBy: [{field: {fieldPath: 'publishedAt'}, direction: 'DESCENDING'}],
+      limit: 20,
+    }}),
+  });
+}
+
+test('mural: aluno lê somente os avisos do próprio curso e instituição', async () => {
+  for (const [key, institution, course] of [
+    ['grades-a', 'inst-demo', 'si'],
+    ['grades-b', 'inst-demo', 'adm'],
+    ['grades-c', 'inst-horizonte', 'si'],
+  ]) {
+    const response = await queryNotices(institution, course, accounts[key].token);
+    assert.equal(response.status, 200);
+    const rows = (await response.json()).filter(row => row.document);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].document.fields.title.stringValue, `Aviso ${institution}/${course}`);
+    assert.equal((await request(
+      `institutions/${institution}/courses/${course}/notices/aviso-1`, accounts[key].token,
+    )).status, 200);
+  }
+});
+
+test('mural: nega outro curso, outra instituição, sem login, sem perfil e identidade inválida', async () => {
+  for (const [key, institution, course] of [
+    ['grades-a', 'inst-demo', 'adm'],
+    ['grades-b', 'inst-demo', 'si'],
+    ['grades-c', 'inst-demo', 'si'],
+    ['grades-a', 'inst-horizonte', 'si'],
+    ['orphan', 'inst-demo', 'si'],
+    ['invalid', 'inst-demo', 'si'],
+  ]) {
+    assert.equal((await queryNotices(institution, course, accounts[key].token)).status, 403, `${key} ${institution}/${course}`);
+  }
+  assert.equal((await queryNotices('inst-demo', 'si', null)).status, 403);
+});
+
+test('mural: nenhum cliente cria, altera ou apaga avisos', async () => {
+  const path = 'institutions/inst-demo/courses/si/notices';
+  const data = {title: 'X', body: 'Y', category: 'academic', status: 'active', publishedAt: 'z'};
+  const {token} = accounts['grades-a'];
+  assert.equal((await request(`${path}/novo`, token, 'PATCH', data)).status, 403);
+  assert.equal((await request(`${path}/aviso-1`, token, 'PATCH', {...data, title: 'Z'})).status, 403);
+  assert.equal((await request(`${path}/aviso-1`, token, 'DELETE')).status, 403);
+  assert.equal((await request(`${path}/novo`, null, 'PATCH', data)).status, 403);
 });

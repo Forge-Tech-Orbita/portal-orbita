@@ -21,6 +21,8 @@ import 'features/library/presentation/library_screen.dart';
 import 'features/materials/presentation/materials_screen.dart';
 import 'features/materials/presentation/new_material_screen.dart';
 import 'features/navigation/presentation/main_navigation_screen.dart';
+import 'features/notices/data/notices_controller.dart';
+import 'features/notices/data/notices_repository.dart';
 import 'features/notices/presentation/notices_screen.dart';
 import 'features/notifications/presentation/notifications_screen.dart';
 import 'features/professor/data/professor_mock.dart';
@@ -36,6 +38,7 @@ class MainApp extends StatefulWidget {
     super.key,
     this.authRepository,
     this.gradesRepository,
+    this.noticesRepository,
     this.preferences,
   });
 
@@ -43,6 +46,7 @@ class MainApp extends StatefulWidget {
   final SharedPreferences? preferences;
   final AuthRepository? authRepository;
   final GradesRepository? gradesRepository;
+  final NoticesRepository? noticesRepository;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -55,11 +59,16 @@ class _MainAppState extends State<MainApp> {
   late final _session = AcademicSession(
     widget.authRepository ?? FirebaseAuthRepository(),
   );
+  late final _notices = NoticesController(
+    repository: widget.noticesRepository ?? FirebaseNoticesRepository(),
+    session: _session,
+  );
   String? _themeUid;
 
   @override
   void initState() {
     super.initState();
+    _notices;
     _session.addListener(_resetUserTheme);
   }
 
@@ -81,6 +90,7 @@ class _MainAppState extends State<MainApp> {
   void dispose() {
     _session.removeListener(_resetUserTheme);
     _themeController.dispose();
+    _notices.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -90,23 +100,26 @@ class _MainAppState extends State<MainApp> {
     // O app inteiro é reconstruído com o novo tema quando a escolha muda.
     return AcademicSessionScope(
       session: _session,
-      child: OrbitaThemeScope(
-        controller: _themeController,
-        child: ListenableBuilder(
-          listenable: Listenable.merge([_themeController, _session]),
-          builder: (context, _) => MaterialApp(
-            key: ValueKey(_session.navigationEpoch),
-            title: 'Portal Órbita',
-            debugShowCheckedModeBanner: false,
-            theme: _themeController.themeData,
-            initialRoute:
-                _session.profile?.courseId != null && !_session.loading
-                ? AppRoutes.main
-                : AppRoutes.login,
-            onGenerateRoute: _onGenerateRoute,
-            onGenerateInitialRoutes: (route) => [
-              _onGenerateRoute(RouteSettings(name: route)),
-            ],
+      child: NoticesScope(
+        controller: _notices,
+        child: OrbitaThemeScope(
+          controller: _themeController,
+          child: ListenableBuilder(
+            listenable: Listenable.merge([_themeController, _session]),
+            builder: (context, _) => MaterialApp(
+              key: ValueKey(_session.navigationEpoch),
+              title: 'Portal Órbita',
+              debugShowCheckedModeBanner: false,
+              theme: _themeController.themeData,
+              initialRoute:
+                  _session.profile?.courseId != null && !_session.loading
+                  ? AppRoutes.main
+                  : AppRoutes.login,
+              onGenerateRoute: _onGenerateRoute,
+              onGenerateInitialRoutes: (route) => [
+                _onGenerateRoute(RouteSettings(name: route)),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:portal_orbita/core/mock/notices_mock.dart';
 import 'package:portal_orbita/core/widgets/metric_tile.dart';
 import 'package:portal_orbita/core/widgets/notice_tile.dart';
 import 'package:portal_orbita/core/widgets/page_heading.dart';
@@ -15,6 +14,7 @@ import 'package:portal_orbita/features/notifications/presentation/notifications_
 import 'package:portal_orbita/features/support/presentation/support_screen.dart';
 
 import 'helpers.dart';
+import 'notices_fixtures.dart';
 
 void main() {
   test('saudação respeita limites de manhã, tarde e noite', () {
@@ -55,9 +55,9 @@ void main() {
       tester
           .widgetList<NoticeTile>(find.byType(NoticeTile))
           .map((tile) => tile.notice),
-      recentNotices,
+      demoNotices.take(2),
     );
-    expect(find.text('Matrícula 2027.1'), findsOneWidget);
+    expect(find.text('Matrícula do próximo período'), findsOneWidget);
     expect(find.text('Semana de Tecnologia Órbita'), findsOneWidget);
   });
 
@@ -109,7 +109,12 @@ void main() {
       await loginAs(tester);
       await tester.ensureVisible(find.byType(NoticeTile).last);
       await tester.pumpAndSettle();
-      expect(find.text('Palestras e feira no Bloco C').hitTestable(), findsOne);
+      expect(
+        find
+            .text('Palestras, workshops e feira de projetos dos alunos.')
+            .hitTestable(),
+        findsOne,
+      );
       expect(tester.takeException(), isNull);
     });
   }

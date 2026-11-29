@@ -51,6 +51,14 @@ service cloud.firestore {
       allow read: if request.auth != null
         && validIdentity(get(/databases/$(database)/documents/students/$(request.auth.uid)).data)
         && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.instituicaoId == institutionId;
+      // Mural: leitura pelo aluno do próprio curso; escrita só por operador
+      // autorizado fora do app (nenhuma regra concede escrita a clientes).
+      match /notices/{noticeId} {
+        allow read: if request.auth != null
+          && validIdentity(get(/databases/$(database)/documents/students/$(request.auth.uid)).data)
+          && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.instituicaoId == institutionId
+          && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.cursoId == courseId;
+      }
     }
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/mock/student_mock.dart';
 import '../../auth/data/academic_session.dart';
+import '../../auth/data/biometric_lock.dart';
 import '../../../core/widgets/account_avatar.dart';
 import '../../../core/theme/orbita_colors.dart';
 import '../../../core/widgets/student_id_card.dart';
@@ -25,7 +26,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   var _pushNotifications = true;
-  late var _biometrics = !widget.isWeb;
   // shortcut: a foto fica só no estado da tela, sem persistência.
   PersonalData? _localData;
   String? _dataUid;
@@ -47,6 +47,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         photo: null,
       );
     }
+  }
+
+  Future<void> _toggleBiometrics(BiometricLock lock, bool value) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await lock.setEnabled(value);
+    if (ok || !value || !mounted) return;
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Não foi possível ativar o desbloqueio neste aparelho.'),
+      ),
+    );
   }
 
   Future<void> _edit() async {
@@ -83,6 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final session = AcademicSessionScope.maybeOf(context);
+    final lock = BiometricLockScope.maybeOf(context);
     final profile = session?.profile;
     final student = profile?.student ?? demoStudent;
     final colors = OrbitaColors.of(context);
@@ -177,11 +189,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SwitchListTile(
                       secondary: const Icon(Icons.fingerprint),
                       title: const Text('Biometria'),
-                      subtitle: const Text('Somente no app Android/iOS'),
-                      value: _biometrics,
-                      onChanged: widget.isWeb
+                      subtitle: const Text(
+                        'Biometria ou credencial do aparelho; só no app Android/iOS',
+                      ),
+                      value: lock?.enabled ?? false,
+                      onChanged: widget.isWeb || lock == null
                           ? null
-                          : (value) => setState(() => _biometrics = value),
+                          : (value) => _toggleBiometrics(lock, value),
                     ),
                   ],
                 ),

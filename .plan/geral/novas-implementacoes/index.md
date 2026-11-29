@@ -31,7 +31,7 @@ e à próxima aula da Home.
 | D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | Pendente |
 | D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Pendente |
 | D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Pendente por sessão |
-| D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Pendente |
+| D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Decidida pelo integrante: `local_auth`, política acima, Android + iPhone. Revisão da equipe pendente |
 | D11 | Confirmar servidor, HTTPS, volume persistente, API autorizadora e manutenção | S21 | Pendente |
 | D12 | Aprovar denominador, exceções e evidências para a meta de 80% | Medição da cobertura | Pendente |
 
@@ -154,7 +154,7 @@ pendente**.
 | S17 | — | Depende de S13 e S16 | — | — |
 | S18 | — | Depende de S15 | — | — |
 | S19 | — | Planejada | — | — |
-| S20 | — | Extra | — | — |
+| S20 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/desbloquear-sessao-com-biometria` / PR e SHA a registrar | D10 decidida: `local_auth`, Android e iPhone físicos. Política: bloqueia ao restaurar a sessão e após 1 min em segundo plano; login por senha não bloqueia; aceita credencial do aparelho como fallback; preferência local por UID, limpa no logout; sem proteção do seletor de apps. Fail-closed; Web sem suporte. Não depende de papéis/vínculos (S11) e só mexe em `app.dart`, Perfil e Info.plist/Android. 281 testes aprovados; build iOS e Web ok; Android sem SDK local (`MainActivity` → `FlutterFragmentActivity`, tema AppCompat não compilados). Pendências: aceite físico em Android (digital, cancelamento, reinício) e iPhone (Face ID, background). |
 | S21 | — | Viabilidade pendente | — | — |
 | S22 | — | Planejada | — | — |
 

@@ -77,6 +77,9 @@ O script recusa endpoints diferentes de `127.0.0.1:8080` e `127.0.0.1:9099`, usa
 Antes de publicar futuramente, confira novamente as regras atuais no Console e revise o diff para preservar mudanças da equipe.
 O catálogo permite leitura de cursos inativos da própria instituição. A tela consulta apenas `ativo == true`, restringe os IDs ao catálogo fechado e não usa fallback local quando a consulta falha; as regras continuam bloqueando o vínculo com curso inativo.
 
+### Dados de contato (2026-11-26)
+As regras de `firestore.rules` com o `update` do titular restrito a `telefone`, `emailPessoal`, `cep` e `endereco` (PR #40) foram publicadas em `portal-orbita`, após autorização, **sem comparação prévia com o conteúdo do Console**. Os dez testes de regras passaram no emulador. O responsável validou depois, em celular, que os quatro campos são gravados e relidos ao reabrir o app. O documento do perfil continua só com campos opcionais novos; as contas provisionadas não foram alteradas.
+
 ## 5. Conferência após provisionamento e publicação autorizada
 Distribuição da primeira escolha para validar as duas plataformas sem redefinir vínculos:
 

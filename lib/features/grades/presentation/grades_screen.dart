@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../../../core/widgets/page_heading.dart';
 import '../../../core/widgets/status_tag.dart';
 import '../../../core/models/student_profile.dart';
 import '../data/grade.dart';
+import '../data/grades_report.dart';
 import '../data/grades_repository.dart';
 import '../data/grades_summary.dart';
 
@@ -28,14 +32,19 @@ class GradesScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.profile,
+    this.exportPdf = _sharePdf,
   });
 
   final GradesRepository repository;
   final StudentProfile? profile;
+  final Future<void> Function(Uint8List bytes, String filename) exportPdf;
 
   @override
   State<GradesScreen> createState() => _GradesScreenState();
 }
+
+Future<void> _sharePdf(Uint8List bytes, String filename) =>
+    Printing.sharePdf(bytes: bytes, filename: filename);
 
 class _GradesScreenState extends State<GradesScreen> {
   _GradeFilter _filter = _GradeFilter.all;
@@ -89,6 +98,32 @@ class _GradesScreenState extends State<GradesScreen> {
     }
   }
 
+  Future<void> _export() async {
+    final profile = widget.profile;
+    final generation = _generation;
+    if (profile == null || _loading || _error != null || _grades.isEmpty) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await buildGradesReportPdf(
+        profile,
+        _grades,
+        DateTime.now(),
+      );
+      if (!mounted || generation != _generation) return;
+      await widget.exportPdf(bytes, 'espelho-boletim-${profile.semester}.pdf');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Espelho demonstrativo gerado.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Não foi possível exportar o espelho.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -113,15 +148,24 @@ class _GradesScreenState extends State<GradesScreen> {
               'Entre com um perfil válido e curso definido para consultar notas.',
             )
           else
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.refresh),
-                label: Text(
-                  _error == null ? 'Atualizar notas' : 'Tentar novamente',
+            Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: _loading || _error != null || _grades.isEmpty
+                      ? null
+                      : _export,
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Exportar espelho (PDF)'),
                 ),
-              ),
+                TextButton.icon(
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(
+                    _error == null ? 'Atualizar notas' : 'Tentar novamente',
+                  ),
+                ),
+              ],
             ),
           if (_loading)
             const Center(

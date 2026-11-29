@@ -4,6 +4,7 @@ import '../../../core/constants/institution_catalog.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/orbit_logo.dart';
 import '../data/academic_session.dart';
+import '../data/staff_profile.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _registration = TextEditingController();
   final _password = TextEditingController();
   String _institution = institutions.keys.first;
+  StaffRole? _staffRole;
 
   Future<void> _login() async {
     final session = AcademicSessionScope.maybeOf(context);
@@ -28,7 +30,22 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
     final password = _password.text;
     _password.clear();
-    await session.signIn(_institution, _registration.text.trim(), password);
+    await session.signIn(
+      _institution,
+      _registration.text.trim(),
+      password,
+      staffRole: _staffRole,
+    );
+  }
+
+  void _switchAccess() {
+    _formKey.currentState!.reset();
+    _registration.clear();
+    _password.clear();
+    setState(() {
+      _institution = institutions.keys.first;
+      _staffRole = _staffRole == null ? StaffRole.professor : null;
+    });
   }
 
   @override
@@ -58,7 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 32),
                       const OrbitLogo(),
                       const SizedBox(height: 28),
-                      const Text('Acesso do aluno · Firebase'),
+                      Text(
+                        _staffRole == null
+                            ? 'Acesso do aluno · Firebase'
+                            : 'Acesso do professor · Firebase',
+                      ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
                         initialValue: _institution,
@@ -151,6 +172,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             'Encerrar sessão e tentar novamente',
                           ),
                         ),
+                      TextButton(
+                        onPressed: busy || (session?.hasAccount ?? false)
+                            ? null
+                            : _switchAccess,
+                        child: Text(
+                          _staffRole == null
+                              ? 'Acesso do professor'
+                              : 'Voltar ao acesso do aluno',
+                        ),
+                      ),
                     ],
                   ),
                 ),

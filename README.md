@@ -49,8 +49,9 @@ Solicite à equipe a senha de acesso. As contas e os dados são fictícios, e n�
 - **Coordenação:** painel com indicadores, turmas, materiais, eventos e comunicados.
 - **Portal administrativo:** protótipo de painel, usuários, chamados, permissões e auditoria. O acesso administrativo fica indisponível até a implementação do login real e da decisão de MFA (S14).
 
-As rotas de professor e coordenação exigem sessão Firebase com vínculo ativo e
-papel correspondente. As telas de login desses perfis entram nas sessões S12 e S13.
+O professor entra pela opção **Acesso do professor**, com instituição, matrícula
+e senha via Firebase. As rotas de professor e coordenação exigem vínculo ativo e
+papel correspondente. A tela de login da coordenação fica para S13.
 
 Edição de dados pessoais, foto, tema e preferências ficam apenas em memória, sem
 persistência. Os temas disponíveis no Perfil são Vintage (padrão), Básico com cor

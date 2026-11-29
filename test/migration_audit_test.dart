@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal_orbita/core/constants/app_routes.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 import 'package:portal_orbita/features/financial/presentation/payment_screen.dart';
 import 'package:portal_orbita/features/grades/presentation/grades_screen.dart';
@@ -23,8 +24,6 @@ const _secondaryRoutes = [
   (AppRoutes.support, 'Acesse Notas → toque na disciplina.'),
   (AppRoutes.newTicket, 'Cancelar'),
   (AppRoutes.profile, 'Encerrar sessão'),
-  (AppRoutes.professorNewMaterial, 'Publicar material'),
-  (AppRoutes.coordinationNewMaterial, 'Publicar material'),
 ];
 
 void main() {
@@ -102,5 +101,21 @@ void main() {
         await tester.pumpAndSettle();
       }
     });
+
+    for (final (role, route) in [
+      (StaffRole.professor, AppRoutes.professorNewMaterial),
+      (StaffRole.coordination, AppRoutes.coordinationNewMaterial),
+    ]) {
+      testWidgets('$route sem overflow com texto 1,5× em $size', (
+        tester,
+      ) async {
+        useViewport(tester, size, textScale: 1.5);
+        await pumpTestApp(tester, repository: staffRepository(role));
+        tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Publicar material').last);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }

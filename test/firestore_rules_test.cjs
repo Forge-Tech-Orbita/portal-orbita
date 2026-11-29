@@ -41,6 +41,9 @@ before(async () => {
     ['grades-b', 'inst-demo', '202600012'],
     ['grades-c', 'inst-horizonte', '202600011'],
     ['invalid', 'inst-demo', '202600013'],
+    ['professor', 'inst-demo', '600000001'],
+    ['coordination', 'inst-demo', '700000001'],
+    ['admin', 'inst-demo', '800000001'],
   ]) {
     const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator`, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -53,7 +56,12 @@ before(async () => {
     assert.equal(response.status, 200);
     const {localId: uid, idToken: token} = await response.json();
     accounts[key] = {uid, token};
-    if (key !== 'orphan') {
+    if (['professor', 'coordination', 'admin'].includes(key)) {
+      const result = await request(`staff/${uid}`, 'owner', 'PATCH', {
+        name: `Funcionário ${key}`, role: key, institutionId: institution, active: true,
+      });
+      assert.equal(result.status, 200);
+    } else if (key !== 'orphan') {
       const result = await request(`students/${uid}`, 'owner', 'PATCH', {
         nome: `Aluno ${key}`, matricula: key === 'invalid' ? '999' : registration,
         instituicaoId: institution,
@@ -94,6 +102,32 @@ before(async () => {
       )).status, 200);
     }
   }
+});
+
+test('somente o titular pode confirmar vínculo ativo e válido; cliente não provisiona', async () => {
+  const {a, professor, coordination, admin} = accounts;
+  for (const account of [professor, coordination, admin]) {
+    assert.equal((await request(`staff/${account.uid}`, account.token)).status, 200);
+    assert.equal((await request(`staff/${account.uid}`, a.token)).status, 403);
+    assert.equal((await request(`staff/${account.uid}`)).status, 403);
+  }
+  assert.equal((await request('staff', admin.token)).status, 403);
+  assert.equal((await request(`staff/${professor.uid}`, coordination.token)).status, 403);
+  assert.equal((await request(`students/${a.uid}`, admin.token)).status, 403);
+
+  const path = `staff/${professor.uid}`;
+  const membership = {name: 'Professor', role: 'professor', institutionId: 'inst-demo', active: true};
+  assert.equal((await request(`staff/${a.uid}`, a.token, 'PATCH', membership)).status, 403);
+  assert.equal((await request(path, professor.token, 'PATCH', {...membership, role: 'admin'})).status, 403);
+  assert.equal((await request(path, admin.token, 'DELETE')).status, 403);
+  assert.equal((await request(path, professor.token, 'DELETE')).status, 403);
+
+  for (const changes of [{active: false}, {institutionId: 'inst-horizonte'}, {role: 'student'}]) {
+    assert.equal((await request(path, 'owner', 'PATCH', {...membership, ...changes})).status, 200);
+    assert.equal((await request(path, professor.token)).status, 403);
+  }
+  assert.equal((await request(path, 'owner', 'DELETE')).status, 200);
+  assert.equal((await request(path, professor.token)).status, 403);
 });
 
 function queryGrades(uid, token, filters = {

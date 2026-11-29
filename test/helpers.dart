@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal_orbita/app.dart';
+import 'package:portal_orbita/core/constants/app_routes.dart';
+import 'package:portal_orbita/core/constants/institution_catalog.dart';
 import 'package:portal_orbita/core/theme/orbita_theme.dart';
 import 'package:portal_orbita/core/models/student_profile.dart';
+import 'package:portal_orbita/features/admin/presentation/admin_login_screen.dart';
+import 'package:portal_orbita/features/admin/presentation/admin_mfa_screen.dart';
+import 'package:portal_orbita/features/admin/presentation/admin_shell.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_grades_repository.dart';
@@ -43,15 +49,6 @@ Future<void> pumpScreen(WidgetTester tester, Widget screen) {
 /// Abre o app e entra com a matrícula informada (padrão: aluna).
 Future<void> loginAs(WidgetTester tester, [String? registration]) async {
   final auth = await pumpTestApp(tester);
-  if (registration == 'P2019042' || registration == 'C2015007') {
-    final button = find.text(
-      registration == 'P2019042'
-          ? 'Demonstração: Professor'
-          : 'Demonstração: Coordenação',
-    );
-    await tapVisible(tester, button);
-    return;
-  }
   if (registration != null) {
     auth.profile = StudentProfile(
       uid: auth.profile.uid,
@@ -74,6 +71,51 @@ Future<void> loginAs(WidgetTester tester, [String? registration]) async {
   await tester.tap(enter);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 900));
+  await tester.pumpAndSettle();
+}
+
+FakeAuthRepository staffRepository(StaffRole role) {
+  final registration = switch (role) {
+    StaffRole.professor => '600000001',
+    StaffRole.coordination => '700000001',
+    StaffRole.admin => '800000001',
+  };
+  final account = (
+    uid: 'staff-${role.name}',
+    email: technicalEmail('inst-demo', registration),
+  );
+  return FakeAuthRepository()
+    ..staffAccount = account
+    ..account = account
+    ..staffProfile = StaffProfile(
+      name: 'Funcionário de teste',
+      role: role,
+      institutionId: 'inst-demo',
+    );
+}
+
+/// Exercita o protótipo isolado, sem reativar suas rotas no MainApp.
+Future<void> openAdminRoute(WidgetTester tester, String route) async {
+  await tester.pumpWidget(const SizedBox());
+  Route<void> buildRoute(RouteSettings settings) => MaterialPageRoute<void>(
+    settings: settings,
+    builder: (_) => switch (settings.name) {
+      AppRoutes.adminLogin => const AdminLoginScreen(),
+      AppRoutes.adminMfa => const AdminMfaScreen(),
+      AppRoutes.admin => const AdminShell(),
+      _ => throw StateError('Rota administrativa inválida: ${settings.name}'),
+    },
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: OrbitaTheme.data,
+      initialRoute: route,
+      onGenerateRoute: buildRoute,
+      onGenerateInitialRoutes: (route) => [
+        buildRoute(RouteSettings(name: route)),
+      ],
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

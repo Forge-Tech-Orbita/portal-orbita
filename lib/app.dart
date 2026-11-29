@@ -4,12 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/constants/app_routes.dart';
 import 'core/models/app_notification.dart';
 import 'core/theme/orbita_theme_controller.dart';
-import 'features/admin/presentation/admin_login_screen.dart';
-import 'features/admin/presentation/admin_mfa_screen.dart';
-import 'features/admin/presentation/admin_shell.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/data/academic_session.dart';
 import 'features/auth/data/auth_repository.dart';
+import 'features/auth/data/staff_profile.dart';
 import 'features/grades/data/grades_repository.dart';
 import 'features/profile/presentation/course_selection_screen.dart';
 import 'features/coordination/data/coordination_mock.dart';
@@ -55,16 +53,18 @@ class _MainAppState extends State<MainApp> {
   late final _session = AcademicSession(
     widget.authRepository ?? FirebaseAuthRepository(),
   );
+  late final AppLifecycleListener _lifecycle;
   String? _themeUid;
 
   @override
   void initState() {
     super.initState();
     _session.addListener(_resetUserTheme);
+    _lifecycle = AppLifecycleListener(onResume: _session.revalidateStaff);
   }
 
   void _resetUserTheme() {
-    final uid = _session.profile?.uid;
+    final uid = _session.authorizedUid;
     if (uid == _themeUid) return;
     _themeUid = uid;
     final previous = _themeController;
@@ -80,6 +80,7 @@ class _MainAppState extends State<MainApp> {
   @override
   void dispose() {
     _session.removeListener(_resetUserTheme);
+    _lifecycle.dispose();
     _themeController.dispose();
     _session.dispose();
     super.dispose();
@@ -99,10 +100,7 @@ class _MainAppState extends State<MainApp> {
             title: 'Portal Órbita',
             debugShowCheckedModeBanner: false,
             theme: _themeController.themeData,
-            initialRoute:
-                _session.profile?.courseId != null && !_session.loading
-                ? AppRoutes.main
-                : AppRoutes.login,
+            initialRoute: _initialRoute,
             onGenerateRoute: _onGenerateRoute,
             onGenerateInitialRoutes: (route) => [
               _onGenerateRoute(RouteSettings(name: route)),
@@ -113,8 +111,48 @@ class _MainAppState extends State<MainApp> {
     );
   }
 
+  String get _initialRoute {
+    if (_session.loading) return AppRoutes.login;
+    return switch (_session.staff?.role) {
+      StaffRole.professor => AppRoutes.professor,
+      StaffRole.coordination => AppRoutes.coordination,
+      StaffRole.admin => AppRoutes.login,
+      null =>
+        _session.profile?.courseId != null ? AppRoutes.main : AppRoutes.login,
+    };
+  }
+
   Route<void> _onGenerateRoute(RouteSettings settings) {
     final arguments = settings.arguments;
+    final requiredRole = switch (settings.name) {
+      AppRoutes.professor ||
+      AppRoutes.professorNewMaterial => StaffRole.professor,
+      AppRoutes.coordination ||
+      AppRoutes.coordinationNewMaterial => StaffRole.coordination,
+      AppRoutes.adminLogin ||
+      AppRoutes.adminMfa ||
+      AppRoutes.admin => StaffRole.admin,
+      _ => null,
+    };
+    if (requiredRole != null &&
+        (_session.loading ||
+            requiredRole == StaffRole.admin ||
+            _session.staff?.role != requiredRole)) {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (context) => _session.loading
+            ? _entry()
+            : _accessUnavailable(
+                'Área indisponível para esta sessão.',
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .pushNamedAndRemoveUntil(_initialRoute, (_) => false),
+                  child: const Text('Voltar ao início'),
+                ),
+              ),
+      );
+    }
     final sessionReady =
         _session.profile?.courseId != null && !_session.loading;
     final protectedRoute = {
@@ -184,9 +222,6 @@ class _MainAppState extends State<MainApp> {
         author: 'Coordenação',
         audienceOptions: coordinationAudiences,
       ),
-      AppRoutes.adminLogin => const AdminLoginScreen(),
-      AppRoutes.adminMfa => const AdminMfaScreen(),
-      AppRoutes.admin => const AdminShell(),
       _ => const Scaffold(
         body: SafeArea(child: Center(child: Text('Rota não encontrada'))),
       ),
@@ -199,10 +234,43 @@ class _MainAppState extends State<MainApp> {
     if (_session.loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    switch (_session.staff?.role) {
+      case StaffRole.professor:
+        return const ProfessorShell();
+      case StaffRole.coordination:
+        return const CoordinationShell();
+      case StaffRole.admin:
+        return _accessUnavailable(
+          'O acesso administrativo ainda não está disponível.',
+          TextButton(
+            onPressed: _session.signOut,
+            child: const Text('Encerrar sessão'),
+          ),
+        );
+      case null:
+        break;
+    }
     if (_session.profile == null) return const LoginScreen();
     if (_session.profile!.courseId == null) {
       return const CourseSelectionScreen();
     }
     return MainNavigationScreen(gradesRepository: _gradesRepository);
+  }
+
+  Widget _accessUnavailable(String message, Widget action) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(message, textAlign: TextAlign.center),
+              action,
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -47,10 +47,10 @@ Solicite à equipe a senha de acesso. As contas e os dados são fictícios, e n�
 - **Aluno:** próxima aula, horário, notificações, disciplinas, financeiro/Pix/boleto, biblioteca/reservas, materiais, mural e suporte. Esses módulos não consultam dados acadêmicos reais. Disciplinas, horário, próxima aula e materiais usam o catálogo demonstrativo correspondente à instituição, ao curso e ao semestre do perfil.
 - **Professor:** início, turmas, materiais, frequência somente leitura e comunicados.
 - **Coordenação:** painel com indicadores, turmas, materiais, eventos e comunicados.
-- **Portal administrativo:** login e verificação em duas etapas simulados, painel, usuários, chamados, permissões e auditoria. Não há autenticação ou autorização administrativa real.
+- **Portal administrativo:** protótipo de painel, usuários, chamados, permissões e auditoria. O acesso administrativo fica indisponível até a implementação do login real e da decisão de MFA (S14).
 
-Professor e coordenação têm botões de demonstração no login, sem autenticação.
-O portal administrativo separado é acessado em `/#/admin` na Web.
+As rotas de professor e coordenação exigem sessão Firebase com vínculo ativo e
+papel correspondente. As telas de login desses perfis entram nas sessões S12 e S13.
 
 Edição de dados pessoais, foto, tema e preferências ficam apenas em memória, sem
 persistência. Os temas disponíveis no Perfil são Vintage (padrão), Básico com cor

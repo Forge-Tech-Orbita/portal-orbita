@@ -27,7 +27,7 @@ e à próxima aula da Home.
 | D03 | Fechar detalhes de eventos locais: data, hora, fuso e públicos suportados | S02 | Pendente |
 | D04 | Aprovar cálculo, arredondamento e tratamento de etapa incompleta | S03 | Pendente |
 | D05 | Fechar origem e entrega inicial de notificações e como impedir que uma excluída reapareça; definir consulta do badge | S05 | Pendente |
-| D06 | Aprovar identidade dos funcionários, fonte de papéis/vínculos, resolução de sessão, rotas e separação da demo | S11–S14 | Pendente |
+| D06 | Aprovar identidade dos funcionários, fonte de papéis/vínculos, resolução de sessão, rotas e separação da demo | S11–S14 | Definida: matrícula e senha via Firebase Auth, vínculo protegido `staff/{uid}`, um papel e uma instituição por conta; atalhos sem autenticação removidos |
 | D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | Pendente |
 | D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Pendente |
 | D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Pendente por sessão |
@@ -129,6 +129,13 @@ arquivos e requisitos externos, como provisionamento e testes em aparelho.
 
 ## Acompanhamento
 
+**S11 — contrato acordado:** a equipe provisiona e recupera as contas de
+funcionário. Na demonstração, está prevista uma conta fictícia por papel na Sapiens, sem
+alterar as três contas de aluno. Prefixos `6000`, `7000` e `8000` distinguem as
+matrículas de professor, coordenação e admin na apresentação; a autorização vem
+do papel e vínculo ativos confirmados no servidor. Manter restauração de
+sessão; logout exige novas credenciais. As telas específicas são S12–S14.
+
 Após a entrega, registrar o `@` GitHub confirmado de quem implementou, branch,
 PR/SHA e evidências. Sem validação obrigatória, usar **implementado — validação
 pendente**.
@@ -145,7 +152,7 @@ pendente**.
 | S08 | — | Planejada | — | — |
 | S09 | — | Planejada | — | — |
 | S10 | — | A dividir | — | — |
-| S11 | — | Planejada | — | — |
+| S11 | — | Implementado — validação pendente | `feature/criar-fundacao-de-sessao` | Vínculo protegido, proteção de rotas e revalidação ao retomar. Análise sem diagnósticos, 289 testes Flutter, 11 testes Auth/Firestore e build Web local aprovados. Falta aceite integrado em celular e provisionamento/publicação autorizados; admin bloqueado até S14. |
 | S12 | — | Depende de S11 | — | — |
 | S13 | — | Depende de S11 | — | — |
 | S14 | — | Depende de S11 e D07 | — | — |

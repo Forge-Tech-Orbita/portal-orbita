@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 import 'package:portal_orbita/core/widgets/material_tile.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 import 'package:portal_orbita/features/materials/presentation/new_material_screen.dart';
@@ -10,7 +11,8 @@ import 'package:portal_orbita/features/professor/presentation/professor_shell.da
 
 import 'helpers.dart';
 
-Future<void> openProfessor(WidgetTester tester) => loginAs(tester, 'P2019042');
+Future<void> openProfessor(WidgetTester tester) =>
+    pumpTestApp(tester, repository: staffRepository(StaffRole.professor));
 
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(

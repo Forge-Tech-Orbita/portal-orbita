@@ -5,16 +5,8 @@ import 'package:portal_orbita/features/admin/data/admin.dart';
 import 'package:portal_orbita/features/admin/presentation/admin_login_screen.dart';
 import 'package:portal_orbita/features/admin/presentation/admin_mfa_screen.dart';
 import 'package:portal_orbita/features/admin/presentation/admin_shell.dart';
-import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 
 import 'helpers.dart';
-
-Future<void> openAdminRoute(WidgetTester tester, String route) async {
-  await tester.pumpWidget(const SizedBox());
-  await pumpTestApp(tester);
-  Navigator.of(tester.element(find.byType(LoginScreen))).pushNamed(route);
-  await tester.pumpAndSettle();
-}
 
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(

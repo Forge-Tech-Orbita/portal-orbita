@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/institution_catalog.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/orbit_logo.dart';
@@ -145,20 +144,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                         child: const Text('Esqueci minha senha'),
                       ),
-                      const Divider(),
-                      const Text(
-                        'Protótipos demonstrativos · sem autenticação',
-                      ),
-                      for (final entry in const [
-                        ('Professor', AppRoutes.professor),
-                        ('Coordenação', AppRoutes.coordination),
-                      ])
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => Navigator.of(context).pushNamed(entry.$2),
-                          child: Text('Demonstração: ${entry.$1}'),
-                        ),
                       if (session?.error != null)
                         TextButton(
                           onPressed: busy ? null : session?.signOut,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 import 'package:portal_orbita/core/widgets/material_tile.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 import 'package:portal_orbita/features/coordination/data/coordination.dart';
@@ -11,7 +12,7 @@ import 'package:portal_orbita/features/materials/presentation/new_material_scree
 import 'helpers.dart';
 
 Future<void> openCoordination(WidgetTester tester) =>
-    loginAs(tester, 'C2015007');
+    pumpTestApp(tester, repository: staffRepository(StaffRole.coordination));
 
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(

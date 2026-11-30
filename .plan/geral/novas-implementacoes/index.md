@@ -30,7 +30,7 @@ e à próxima aula da Home.
 | D06 | Aprovar identidade dos funcionários, fonte de papéis/vínculos, resolução de sessão, rotas e separação da demo | S11–S14 | Definida: matrícula e senha via Firebase Auth, vínculo protegido `staff/{uid}`, um papel e uma instituição por conta; atalhos sem autenticação removidos |
 | D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | MFA real adiado com aprovação; login Firebase com vínculo ativo libera somente o painel demonstrativo |
 | D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Pendente |
-| D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Pendente por sessão |
+| D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Boletim (S19): PDF, `pdf` + `printing`, aprovado. Escopo da agenda (S18): pendente |
 | D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Pendente |
 | D11 | Confirmar servidor, HTTPS, volume persistente, API autorizadora e manutenção | S21 | Pendente |
 | D12 | Aprovar denominador, exceções e evidências para a meta de 80% | Medição da cobertura | Pendente |
@@ -160,7 +160,7 @@ pendente**.
 | S16 | — | Depende de S15 | — | — |
 | S17 | — | Depende de S13 e S16 | — | — |
 | S18 | — | Depende de S15 | — | — |
-| S19 | — | Planejada | — | — |
+| S19 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/exportar-boletim-em-pdf` / PR e SHA a registrar | D09 decidida para S19: PDF, aprovado `pdf` + `printing`. Botão "Exportar espelho (PDF)" em Notas, só com carga bem-sucedida e não vazia; AV2 ausente vira "não informada"; sem UID, e-mail técnico ou matrícula; compartilhamento pelo sistema (download na Web). Gates Flutter e testes: 279 aprovados; build Web e iOS (sem assinatura) ok; Android bloqueado por falta de SDK local. Pendências: download e visualização em Android, iPhone e Web na rodada conjunta; coordenar `grades_screen.dart` com a S03. |
 | S20 | — | Extra | — | — |
 | S21 | — | Viabilidade pendente | — | — |
 | S22 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/persistir-dados-de-contato` / PR #40 / `3601301` | Telefone, e-mail pessoal, CEP e endereço opcionais em `students/{uid}`, salvos pela sessão; regras limitam a atualização ao titular e aos quatro campos. Testes Flutter e gates reexecutados em `c6d83fd`: 273 aprovados; suíte do emulador de regras: 10 aprovados. Pendência: conferência no celular na rodada conjunta. |

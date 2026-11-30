@@ -163,7 +163,7 @@ pendente**.
 | S19 | — | Planejada | — | — |
 | S20 | — | Extra | — | — |
 | S21 | — | Viabilidade pendente | — | — |
-| S22 | — | Planejada | — | — |
+| S22 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/persistir-dados-de-contato` / PR #40 / `3601301` | Telefone, e-mail pessoal, CEP e endereço opcionais em `students/{uid}`, salvos pela sessão; regras limitam a atualização ao titular e aos quatro campos. Testes Flutter e gates reexecutados em `c6d83fd`: 273 aprovados; suíte do emulador de regras: 10 aprovados. Pendência: conferência no celular na rodada conjunta. |
 
 ## Prompt padrão para iniciar qualquer tarefa
 

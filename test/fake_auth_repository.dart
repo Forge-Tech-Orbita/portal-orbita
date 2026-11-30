@@ -82,6 +82,9 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<StaffProfile> loadStaff(AuthAccount account) async {
+    if (account != staffAccount) {
+      throw const FormatException('Vínculo de funcionário inválido');
+    }
     final pending = pendingStaffProfile;
     if (pending != null) return pending;
     return staffProfile ??

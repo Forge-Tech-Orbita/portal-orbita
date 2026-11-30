@@ -30,8 +30,8 @@ void main() {
   ) async {
     final auth = staffRepository(StaffRole.coordination)..account = null;
     await pumpTestApp(tester, repository: auth);
-    await tapVisible(tester, find.text('Acesso da coordenação'));
-    expect(find.text('Acesso da coordenação · Firebase'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Coordenação'));
+    expect(accessChip(tester, 'Coordenação').selected, isTrue);
 
     Future<void> submit(String registration) async {
       await tester.enterText(find.byType(TextFormField).first, registration);
@@ -46,7 +46,7 @@ void main() {
       findsOneWidget,
     );
     await tapVisible(tester, find.text('Encerrar sessão e tentar novamente'));
-    await tapVisible(tester, find.text('Acesso da coordenação'));
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Coordenação'));
     await submit('700000001');
     expect(find.byType(CoordinationShell), findsOneWidget);
     await tapVisible(tester, find.byTooltip('Encerrar sessão'));

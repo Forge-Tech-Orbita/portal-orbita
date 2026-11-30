@@ -33,7 +33,7 @@ void main() {
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     navigator.pushNamed(AppRoutes.adminLogin);
     await tester.pumpAndSettle();
-    expect(find.text('Acesso administrativo · Firebase'), findsOneWidget);
+    expect(accessChip(tester, 'Administrador').selected, isTrue);
 
     Future<void> submit(String registration) async {
       await tester.enterText(find.byType(TextFormField).first, registration);
@@ -52,8 +52,11 @@ void main() {
     await tapVisible(tester, find.text('Encerrar sessão e tentar novamente'));
 
     auth.staffProfile = membership;
-    if (find.text('Acesso administrativo · Firebase').evaluate().isEmpty) {
-      await tapVisible(tester, find.text('Acesso administrativo'));
+    if (!accessChip(tester, 'Administrador').selected) {
+      await tapVisible(
+        tester,
+        find.widgetWithText(ChoiceChip, 'Administrador'),
+      );
     }
     await submit('800000001');
     expect(find.byType(AdminShell), findsOneWidget);

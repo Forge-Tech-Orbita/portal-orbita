@@ -31,6 +31,9 @@ Future<FakeAuthRepository> pumpTestApp(
 
 const testViewports = [Size(360, 800), Size(390, 844), Size(360, 640)];
 
+ChoiceChip accessChip(WidgetTester tester, String label) =>
+    tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
+
 /// Ajusta viewport e escala de texto, restaurando tudo no teardown.
 void useViewport(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view.devicePixelRatio = 1;

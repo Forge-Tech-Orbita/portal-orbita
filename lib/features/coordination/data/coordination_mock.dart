@@ -88,17 +88,26 @@ const coordinationMaterials = [
   ),
 ];
 
-const coursePosts = [
+final coursePosts = [
   CoursePost(
+    id: 'technology-week',
     title: 'Semana de Tecnologia Órbita',
+    description: 'Palestras e oficinas abertas a todos os períodos.',
     kind: PostKind.event,
-    audience: 'curso inteiro',
+    audience: coordinationAudiences.first.label,
     date: '17/11',
+    event: (
+      startsAt: DateTime(2026, 11, 24, 19),
+      place: 'Auditório principal',
+      askConfirmation: true,
+    ),
   ),
   CoursePost(
+    id: 'enrollment-2027-1',
     title: 'Matrícula 2027.1',
+    description: 'Confira o calendário de matrícula com a secretaria.',
     kind: PostKind.announcement,
-    audience: 'curso inteiro',
+    audience: coordinationAudiences.first.label,
     date: '12/11',
   ),
 ];

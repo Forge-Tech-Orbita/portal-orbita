@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal_orbita/features/auth/data/staff_profile.dart';
+import 'package:portal_orbita/core/models/learning_material.dart';
+import 'package:portal_orbita/core/widgets/info_card.dart';
 import 'package:portal_orbita/core/widgets/material_tile.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 import 'package:portal_orbita/features/coordination/data/coordination.dart';
@@ -22,6 +24,11 @@ Future<void> openTab(WidgetTester tester, String label) async {
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<void> openPost(WidgetTester tester, String title) async {
+  await tapVisible(tester, find.widgetWithText(InfoCard, title));
+  expect(find.byType(BackButton), findsOneWidget);
 }
 
 void main() {
@@ -67,6 +74,19 @@ void main() {
     expect(validateEventDate('2026-11-24'), 'Use o formato dd/mm/aaaa.');
     expect(validateEventTime('19:00'), isNull);
     expect(validateEventTime('25:00'), 'Use hh:mm.');
+  });
+
+  test('data e horário digitados viram o início do evento sem mudar o dia', () {
+    expect(validateEventDate('29/02/2028'), isNull);
+    expect(validateEventDate('29/02/2027'), 'Data inválida.');
+    for (final (date, time) in [
+      ('29/02/2028', '19:00'),
+      ('31/12/2026', '23:59'),
+      ('01/01/2027', '00:00'),
+    ]) {
+      final startsAt = parseEventDateTime(' $date ', ' $time ');
+      expect(formatEventDateTime(startsAt), '$date · $time');
+    }
   });
 
   testWidgets('painel mostra indicadores agregados e pendências', (
@@ -132,7 +152,7 @@ void main() {
     await tapVisible(tester, find.text('Publicar evento'));
     expect(find.text('Eventos e comunicados'), findsOneWidget);
 
-    await tapVisible(tester, find.text('Publicar no mural'));
+    await tapVisible(tester, find.text('Publicar na lista local'));
     expect(find.text('Use o formato dd/mm/aaaa.'), findsOneWidget);
     expect(find.text('Informe o local.'), findsOneWidget);
 
@@ -142,12 +162,25 @@ void main() {
     await tester.enterText(fields.at(2), '18:30');
     await tester.enterText(fields.at(3), 'Hall do Bloco A');
     await tester.enterText(fields.at(4), 'Empresas parceiras e vagas abertas.');
-    await tapVisible(tester, find.text('Publicar no mural'));
+    await tapVisible(tester, find.text('Publicar na lista local'));
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
 
-    expect(find.text('Evento publicado no mural.'), findsOneWidget);
-    expect(find.text('Feira de estágios'), findsOneWidget);
+    expect(find.textContaining('nenhum aluno é notificado'), findsOneWidget);
+    expect(find.textContaining('publicado no mural'), findsNothing);
+
+    await openPost(tester, 'Feira de estágios');
+    for (final text in [
+      'Feira de estágios',
+      'Empresas parceiras e vagas abertas.',
+      'Curso inteiro · Engenharia de Software',
+      '02/12/2026 · 18:30',
+      'Hall do Bloco A',
+      'Pede confirmação de presença',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.textContaining('não foi enviado'), findsOneWidget);
   });
 
   testWidgets('comunicado oculta campos de evento', (tester) async {
@@ -156,6 +189,93 @@ void main() {
     await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Comunicado'));
     expect(find.text('Data'), findsNothing);
     expect(find.text('Pedir confirmação de presença'), findsNothing);
+  });
+
+  testWidgets('comunicado não herda os dados de evento preenchidos', (
+    tester,
+  ) async {
+    await openCoordination(tester);
+    await openTab(tester, 'Publicar');
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Prazo de matrícula');
+    await tester.enterText(fields.at(1), '02/12/2026');
+    await tester.enterText(fields.at(2), '18:30');
+    await tester.enterText(fields.at(3), 'Hall do Bloco A');
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Comunicado'));
+    await tester.enterText(fields.at(1), 'Primeira linha.\nSegunda linha.');
+    await tapVisible(
+      tester,
+      find.byType(DropdownButtonFormField<AudienceOption>),
+    );
+    await tester.tap(find.text('Calouros').last);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Publicar na lista local'));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+
+    await openPost(tester, 'Prazo de matrícula');
+    expect(find.text('Primeira linha.\nSegunda linha.'), findsOneWidget);
+    expect(find.text('Calouros'), findsOneWidget);
+    for (final text in ['02/12/2026', 'Hall do Bloco A', 'confirmação']) {
+      expect(find.textContaining(text), findsNothing, reason: text);
+    }
+  });
+
+  testWidgets('evento sem confirmação e toque duplo publica uma vez', (
+    tester,
+  ) async {
+    final published = <CoursePost>[];
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: CoordinationPublishScreen(
+          posts: const [],
+          onPublished: published.add,
+        ),
+      ),
+    );
+    final fields = find.byType(TextFormField);
+    for (final (index, text) in [
+      'Maratona noturna',
+      '31/12/2026',
+      '23:59',
+      'Laboratório 2',
+      'Competição de programação.',
+    ].indexed) {
+      await tester.enterText(fields.at(index), text);
+    }
+    await tapVisible(tester, find.byType(SwitchListTile));
+    final button = find.text('Publicar na lista local');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+
+    final post = published.single;
+    expect(post.description, 'Competição de programação.');
+    expect(post.event, (
+      startsAt: DateTime(2026, 12, 31, 23, 59),
+      place: 'Laboratório 2',
+      askConfirmation: false,
+    ));
+  });
+
+  testWidgets('fixtures abrem detalhes coerentes com o tipo', (tester) async {
+    await openCoordination(tester);
+    await openTab(tester, 'Publicar');
+    for (final post in coursePosts) {
+      await openPost(tester, post.title);
+      expect(find.text(post.description), findsOneWidget);
+      expect(
+        find.text('Local'),
+        post.event == null ? findsNothing : findsOneWidget,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    expect(coursePosts.map((post) => post.id).toSet(), hasLength(2));
   });
 
   testWidgets('botão de sair encerra a sessão da coordenação', (tester) async {
@@ -187,6 +307,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: tab);
       }
+    });
+  }
+
+  for (final size in testViewports) {
+    testWidgets('detalhes do evento sem overflow com texto 2× em $size', (
+      tester,
+    ) async {
+      useViewport(tester, size, textScale: 2);
+      await openCoordination(tester);
+      await openTab(tester, 'Publicar');
+      await openPost(tester, 'Semana de Tecnologia Órbita');
+      await tester.ensureVisible(find.textContaining('não foi enviado'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   }
 }

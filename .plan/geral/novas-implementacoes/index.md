@@ -154,7 +154,7 @@ pendente**.
 | S10 | — | A dividir | — | — |
 | S11 | — | Implementado — validação pendente | `feature/criar-fundacao-de-sessao` | Vínculo protegido, proteção de rotas e revalidação ao retomar. Análise sem diagnósticos, 289 testes Flutter, 11 testes Auth/Firestore e build Web local aprovados. Falta aceite integrado em celular e provisionamento/publicação autorizados; admin bloqueado até S14. |
 | S12 | @ricardopmartins | Implementado — validação pendente | [PR #50](https://github.com/Forge-Tech-Orbita/portal-orbita/pull/50) / `3802ee5` | Formulário Firebase e nome do vínculo; módulos demonstrativos. Análise sem diagnósticos, 290 testes Flutter e build Web aprovados. Conta provisionada e login real confirmado no notebook; reload, logout no navegador e aceite em celular pendentes. |
-| S13 | — | Implementado — validação pendente | `feature/conectar-login-da-coordenacao` | Login Firebase e nome do vínculo; turmas, indicadores e participantes demonstrativos. S02 estava sem responsável e conserva o escopo. Análise sem diagnósticos, 291 testes Flutter e build Web aprovados. Integrar depois do PR #50; faltam conta provisionada, teste Web real e aceite em celular. |
+| S13 | @ricardopmartins | Implementado — validação pendente | `feature/conectar-login-da-coordenacao` / `9deaa7d` | Login Firebase e nome do vínculo; turmas, indicadores e participantes demonstrativos. S02 conserva o escopo. Análise sem diagnósticos, 291 testes Flutter e build Web aprovados. Conta provisionada; responsável confirmou login, restauração ao recarregar e retorno ao login após sair e recarregar no notebook. Aceite em celular pendente. |
 | S14 | — | Depende de S11 e D07 | — | — |
 | S15 | — | Planejada | — | — |
 | S16 | — | Depende de S15 | — | — |

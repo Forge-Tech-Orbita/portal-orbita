@@ -263,6 +263,57 @@ void main() {
     expect(find.textContaining('alunos notificados'), findsNothing);
   });
 
+  testWidgets('comunicado publicado abre com a mensagem de várias linhas', (
+    tester,
+  ) async {
+    await openProfessor(tester);
+    await openTab(tester, 'Avisos');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Prova adiada');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Primeira linha da mensagem.\nSegunda linha da mensagem.',
+    );
+    await tapVisible(tester, find.text('Publicar comunicado'));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, find.text('Prova adiada'));
+    expect(find.text('Comunicado'), findsOneWidget);
+    expect(find.text('Prova adiada'), findsOneWidget);
+    expect(find.text('Turma ESW-412-N'), findsOneWidget);
+    expect(find.textContaining('Publicado em '), findsOneWidget);
+    expect(
+      find.text('Primeira linha da mensagem.\nSegunda linha da mensagem.'),
+      findsOneWidget,
+    );
+    expect(find.byType(SingleChildScrollView), findsWidgets);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Publicar comunicado'), findsOneWidget);
+  });
+
+  testWidgets('comunicado de exemplo abre os detalhes', (tester) async {
+    await openProfessor(tester);
+    await openTab(tester, 'Avisos');
+
+    await tapVisible(tester, find.text('Aula de revisão na segunda'));
+    expect(find.text('Turma ESW-412-N'), findsOneWidget);
+    expect(find.text('Publicado em 09/11'), findsOneWidget);
+    expect(
+      find.text(
+        'Na segunda haverá aula de revisão para a prova.\n'
+        'Traga suas dúvidas sobre busca heurística.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('avatar encerra a sessão do professor', (tester) async {
     await openProfessor(tester);
     await tapVisible(tester, find.byTooltip('Conta'));

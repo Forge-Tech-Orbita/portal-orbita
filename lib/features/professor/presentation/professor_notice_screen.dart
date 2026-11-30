@@ -167,9 +167,56 @@ class _ProfessorNoticeScreenState extends State<ProfessorNoticeScreen> {
                     label: 'Publicado',
                     tone: TagTone.success,
                   ),
+                  showChevron: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _NoticeDetailScreen(notice: notice),
+                    ),
+                  ),
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoticeDetailScreen extends StatelessWidget {
+  const _NoticeDetailScreen({required this.notice});
+
+  final ClassNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Comunicado')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(notice.title, style: textTheme.titleLarge),
+              const SizedBox(height: 12),
+              InfoCard(
+                icon: Icons.groups_outlined,
+                title: 'Turma ${notice.classCode}',
+                subtitle: 'Publicado em ${notice.date}',
+              ),
+              const SizedBox(height: 12),
+              Text('Mensagem', style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(notice.message, style: textTheme.bodyLarge),
+              const SizedBox(height: 16),
+              Text(
+                'Demonstração local: este comunicado não foi enviado aos alunos.',
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

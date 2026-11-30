@@ -77,13 +77,33 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 32),
                       const OrbitLogo(),
                       const SizedBox(height: 28),
-                      Text(switch (_staffRole) {
-                        StaffRole.professor => 'Acesso do professor · Firebase',
-                        StaffRole.coordination =>
-                          'Acesso da coordenação · Firebase',
-                        StaffRole.admin => 'Acesso administrativo · Firebase',
-                        null => 'Acesso do aluno · Firebase',
-                      }),
+                      Text(
+                        'Escolha seu perfil de acesso',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final (role, label) in const [
+                            (null, 'Aluno'),
+                            (StaffRole.professor, 'Professor'),
+                            (StaffRole.coordination, 'Coordenação'),
+                            (StaffRole.admin, 'Administrador'),
+                          ])
+                            ChoiceChip(
+                              label: Text(label),
+                              selected: _staffRole == role,
+                              showCheckmark: true,
+                              onSelected: busy || (session?.hasAccount ?? false)
+                                  ? null
+                                  : (selected) {
+                                      if (selected) _switchAccess(role);
+                                    },
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
                         initialValue: _institution,
@@ -176,19 +196,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             'Encerrar sessão e tentar novamente',
                           ),
                         ),
-                      for (final (role, label) in const [
-                        (null, 'Voltar ao acesso do aluno'),
-                        (StaffRole.professor, 'Acesso do professor'),
-                        (StaffRole.coordination, 'Acesso da coordenação'),
-                        (StaffRole.admin, 'Acesso administrativo'),
-                      ])
-                        if (_staffRole != role)
-                          TextButton(
-                            onPressed: busy || (session?.hasAccount ?? false)
-                                ? null
-                                : () => _switchAccess(role),
-                            child: Text(label),
-                          ),
                     ],
                   ),
                 ),

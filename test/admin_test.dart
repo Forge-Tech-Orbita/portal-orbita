@@ -213,7 +213,10 @@ void main() {
     ) async {
       useViewport(tester, size, textScale: 2);
       await pumpTestApp(tester);
-      await tapVisible(tester, find.text('Acesso administrativo'));
+      await tapVisible(
+        tester,
+        find.widgetWithText(ChoiceChip, 'Administrador'),
+      );
       await tester.ensureVisible(find.text('ENTRAR NO PORTAL'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

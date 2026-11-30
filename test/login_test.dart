@@ -34,6 +34,29 @@ Future<void> enterCredentials(
 }
 
 void main() {
+  testWidgets('seletor mostra os quatro perfis e limpa credenciais na troca', (
+    tester,
+  ) async {
+    useViewport(tester, const Size(360, 640), textScale: 2);
+    await pumpTestApp(tester);
+
+    expect(accessChip(tester, 'Aluno').selected, isTrue);
+    for (final label in ['Professor', 'Coordenação', 'Administrador']) {
+      expect(accessChip(tester, label).selected, isFalse);
+    }
+    await enterCredentials(tester);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Professor'));
+
+    expect(accessChip(tester, 'Aluno').selected, isFalse);
+    expect(accessChip(tester, 'Professor').selected, isTrue);
+    for (final field in tester.widgetList<TextFormField>(
+      find.byType(TextFormField),
+    )) {
+      expect(field.controller!.text, isEmpty);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home e Horário usam a mesma grade com data fixa', (
     tester,
   ) async {
@@ -186,9 +209,7 @@ void main() {
     final auth = FakeAuthRepository()..pendingSignIn = Completer<void>();
     await pumpTestApp(tester, repository: auth);
     await enterCredentials(tester);
-    await tester.ensureVisible(find.text('ENTRAR NO PORTAL'));
-    await tester.tap(find.text('ENTRAR NO PORTAL'));
-    await tester.pump();
+    await tapVisible(tester, find.text('ENTRAR NO PORTAL'));
     expect(find.text('AUTENTICANDO...'), findsOneWidget);
     expect(auth.signInCalls, 1);
     expect(

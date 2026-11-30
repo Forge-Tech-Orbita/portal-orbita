@@ -30,8 +30,8 @@ void main() {
   ) async {
     final auth = staffRepository(StaffRole.professor)..account = null;
     await pumpTestApp(tester, repository: auth);
-    await tapVisible(tester, find.text('Acesso do professor'));
-    expect(find.text('Acesso do professor · Firebase'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Professor'));
+    expect(accessChip(tester, 'Professor').selected, isTrue);
 
     Future<void> submit(String registration) async {
       await tester.enterText(find.byType(TextFormField).first, registration);
@@ -50,7 +50,7 @@ void main() {
       find.bySemanticsLabel('Conta de Funcionário de teste'),
     );
     await tapVisible(tester, find.text('Encerrar sessão'));
-    expect(find.text('Acesso do aluno · Firebase'), findsOneWidget);
+    expect(accessChip(tester, 'Aluno').selected, isTrue);
     expect(auth.account, isNull);
   });
 

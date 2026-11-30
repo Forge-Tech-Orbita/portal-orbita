@@ -12,6 +12,7 @@ import '../data/professor_mock.dart';
 class ProfessorHomeScreen extends StatelessWidget {
   const ProfessorHomeScreen({
     super.key,
+    required this.name,
     required this.materialTotal,
     required this.latestNotice,
     required this.onPostMaterial,
@@ -19,6 +20,7 @@ class ProfessorHomeScreen extends StatelessWidget {
     required this.onOpenNotices,
   });
 
+  final String name;
   final int materialTotal;
   final ClassNotice? latestNotice;
   final VoidCallback onPostMaterial;
@@ -56,17 +58,23 @@ class ProfessorHomeScreen extends StatelessWidget {
                       '${greetingForHour(DateTime.now().hour)} · Professor',
                       style: textTheme.bodySmall,
                     ),
-                    Text(professorName, style: textTheme.titleLarge),
+                    Text(name, style: textTheme.titleLarge),
                   ],
                 ),
               ),
-              const AccountAvatar(
-                initials: professorInitials,
-                name: professorName,
+              AccountAvatar(
+                initials: name
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .take(2)
+                    .map((part) => part.characters.first.toUpperCase())
+                    .join(),
+                name: name,
                 role: 'Professor',
               ),
             ],
           ),
+          const Text('Turmas, materiais e comunicados demonstrativos'),
           const SizedBox(height: 12),
           Row(
             spacing: 8,

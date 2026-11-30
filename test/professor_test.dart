@@ -25,6 +25,35 @@ Future<void> openTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('formulário do professor autentica e encerra a sessão', (
+    tester,
+  ) async {
+    final auth = staffRepository(StaffRole.professor)..account = null;
+    await pumpTestApp(tester, repository: auth);
+    await tapVisible(tester, find.text('Acesso do professor'));
+    expect(find.text('Acesso do professor · Firebase'), findsOneWidget);
+
+    Future<void> submit(String registration) async {
+      await tester.enterText(find.byType(TextFormField).first, registration);
+      await tester.enterText(find.byType(TextFormField).last, 'test-only');
+      await tapVisible(tester, find.text('ENTRAR NO PORTAL'));
+    }
+
+    await submit('600000002');
+    expect(find.textContaining('Não foi possível entrar'), findsOneWidget);
+    await submit('600000001');
+    expect(find.text('Funcionário de teste'), findsOneWidget);
+    expect(auth.signInCalls, 2);
+
+    await tapVisible(
+      tester,
+      find.bySemanticsLabel('Conta de Funcionário de teste'),
+    );
+    await tapVisible(tester, find.text('Encerrar sessão'));
+    expect(find.text('Acesso do aluno · Firebase'), findsOneWidget);
+    expect(auth.account, isNull);
+  });
+
   test('frequência arredonda e marca risco abaixo de 75%', () {
     const carla = StudentAttendance(name: 'Carla', absences: 7);
     const marina = StudentAttendance(name: 'Marina', absences: 2);
@@ -44,7 +73,8 @@ void main() {
     await openProfessor(tester);
 
     expect(find.byType(ProfessorShell), findsOneWidget);
-    expect(find.text(professorName), findsOneWidget);
+    expect(find.text('Funcionário de teste'), findsOneWidget);
+    expect(find.textContaining('comunicados demonstrativos'), findsOneWidget);
     for (final text in ['3', '12', '104', 'Seg · 19:00']) {
       expect(find.text(text), findsOneWidget);
     }

@@ -204,10 +204,10 @@ class _MainAppState extends State<MainApp> {
         ticket: arguments,
       ),
       AppRoutes.profile => const ProfileScreen(),
-      AppRoutes.professor => const ProfessorShell(),
+      AppRoutes.professor => ProfessorShell(name: _session.staff!.name),
       AppRoutes.professorNewMaterial => NewMaterialScreen(
         audienceLabel: 'Para qual turma',
-        author: professorName,
+        author: _session.staff!.name,
         audienceOptions: [
           for (final teachingClass in teachingClasses)
             (
@@ -236,7 +236,7 @@ class _MainAppState extends State<MainApp> {
     }
     switch (_session.staff?.role) {
       case StaffRole.professor:
-        return const ProfessorShell();
+        return ProfessorShell(name: _session.staff!.name);
       case StaffRole.coordination:
         return const CoordinationShell();
       case StaffRole.admin:

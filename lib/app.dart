@@ -9,6 +9,8 @@ import 'features/auth/data/academic_session.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/data/staff_profile.dart';
 import 'features/admin/presentation/admin_shell.dart';
+import 'features/auth/presentation/biometric_gate.dart';
+import 'features/auth/data/biometric_lock.dart';
 import 'features/grades/data/grades_repository.dart';
 import 'features/profile/presentation/course_selection_screen.dart';
 import 'features/coordination/data/coordination_mock.dart';
@@ -39,7 +41,11 @@ class MainApp extends StatefulWidget {
     this.gradesRepository,
     this.noticesRepository,
     this.preferences,
+    this.deviceAuthenticator,
   });
+
+  /// Autenticação local do aparelho; sem ela, usa `local_auth`.
+  final DeviceAuthenticator? deviceAuthenticator;
 
   /// Armazenamento local do tema; sem ele, a escolha não é persistida.
   final SharedPreferences? preferences;
@@ -62,6 +68,12 @@ class _MainAppState extends State<MainApp> {
     repository: widget.noticesRepository ?? FirebaseNoticesRepository(),
     session: _session,
   );
+  late final _lock = BiometricLock(
+    session: _session,
+    authenticator:
+        widget.deviceAuthenticator ?? const LocalDeviceAuthenticator(),
+    preferences: widget.preferences,
+  );
   late final AppLifecycleListener _lifecycle;
   String? _themeUid;
 
@@ -69,6 +81,7 @@ class _MainAppState extends State<MainApp> {
   void initState() {
     super.initState();
     _notices;
+    _lock;
     _session.addListener(_resetUserTheme);
     _lifecycle = AppLifecycleListener(onResume: _session.revalidateStaff);
   }
@@ -93,6 +106,7 @@ class _MainAppState extends State<MainApp> {
     _lifecycle.dispose();
     _themeController.dispose();
     _notices.dispose();
+    _lock.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -104,20 +118,25 @@ class _MainAppState extends State<MainApp> {
       session: _session,
       child: NoticesScope(
         controller: _notices,
-        child: OrbitaThemeScope(
-          controller: _themeController,
-          child: ListenableBuilder(
-            listenable: Listenable.merge([_themeController, _session]),
-            builder: (context, _) => MaterialApp(
-              key: ValueKey(_session.navigationEpoch),
-              title: 'Portal Órbita',
-              debugShowCheckedModeBanner: false,
-              theme: _themeController.themeData,
-              initialRoute: _initialRoute,
-              onGenerateRoute: _onGenerateRoute,
-              onGenerateInitialRoutes: (route) => [
-                _onGenerateRoute(RouteSettings(name: route)),
-              ],
+        child: BiometricLockScope(
+          lock: _lock,
+          child: OrbitaThemeScope(
+            controller: _themeController,
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_themeController, _session, _lock]),
+              builder: (context, _) => MaterialApp(
+                key: ValueKey(_session.navigationEpoch),
+                title: 'Portal Órbita',
+                debugShowCheckedModeBanner: false,
+                theme: _themeController.themeData,
+                builder: (context, child) =>
+                    BiometricGate(lock: _lock, child: child!),
+                initialRoute: _initialRoute,
+                onGenerateRoute: _onGenerateRoute,
+                onGenerateInitialRoutes: (route) => [
+                  _onGenerateRoute(RouteSettings(name: route)),
+                ],
+              ),
             ),
           ),
         ),

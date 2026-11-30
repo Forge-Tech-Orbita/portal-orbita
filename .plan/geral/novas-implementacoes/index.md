@@ -31,7 +31,7 @@ e à próxima aula da Home.
 | D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | MFA real adiado com aprovação; login Firebase com vínculo ativo libera somente o painel demonstrativo |
 | D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Fonte, fuso, público e cancelados aprovados para S15/S18. Confirmação/cancelamento de presença (S16/S17): pendente |
 | D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Boletim (S19): PDF, `pdf` + `printing`, aprovado. Escopo da agenda (S18): pendente |
-| D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Pendente |
+| D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Decidida pelo integrante: `local_auth`, política acima, Android + iPhone. Revisão da equipe pendente |
 | D11 | Confirmar servidor, HTTPS, volume persistente, API autorizadora e manutenção | S21 | Pendente |
 | D12 | Aprovar denominador, exceções e evidências para a meta de 80% | Medição da cobertura | Pendente |
 
@@ -161,7 +161,7 @@ pendente**.
 | S17 | — | Depende de S13 e S16 | — | — |
 | S18 | — | Depende de S15 | — | — |
 | S19 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/exportar-boletim-em-pdf` / PR e SHA a registrar | D09 decidida para S19: PDF, aprovado `pdf` + `printing`. Botão "Exportar espelho (PDF)" em Notas, só com carga bem-sucedida e não vazia; AV2 ausente vira "não informada"; sem UID, e-mail técnico ou matrícula; compartilhamento pelo sistema (download na Web). Gates Flutter e testes: 279 aprovados; build Web e iOS (sem assinatura) ok; Android bloqueado por falta de SDK local. Pendências: download e visualização em Android, iPhone e Web na rodada conjunta; coordenar `grades_screen.dart` com a S03. |
-| S20 | — | Extra | — | — |
+| S20 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/desbloquear-sessao-com-biometria` / PR e SHA a registrar | D10 decidida: `local_auth`, Android e iPhone físicos. Política: bloqueia ao restaurar a sessão e após 1 min em segundo plano; login por senha não bloqueia; aceita credencial do aparelho como fallback; preferência local por UID, limpa no logout; sem proteção do seletor de apps. Fail-closed; Web sem suporte. Não depende de papéis/vínculos (S11) e só mexe em `app.dart`, Perfil e Info.plist/Android. 281 testes aprovados; build iOS e Web ok; Android sem SDK local (`MainActivity` → `FlutterFragmentActivity`, tema AppCompat não compilados). Pendências: aceite físico em Android (digital, cancelamento, reinício) e iPhone (Face ID, background). |
 | S21 | — | Viabilidade pendente | — | — |
 | S22 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/persistir-dados-de-contato` / PR #40 / `3601301` | Telefone, e-mail pessoal, CEP e endereço opcionais em `students/{uid}`, salvos pela sessão; regras limitam a atualização ao titular e aos quatro campos. Testes Flutter e gates reexecutados em `c6d83fd`: 273 aprovados; suíte do emulador de regras: 10 aprovados. Pendência: conferência no celular na rodada conjunta. |
 

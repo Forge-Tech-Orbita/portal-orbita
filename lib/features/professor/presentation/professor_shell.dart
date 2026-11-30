@@ -28,7 +28,9 @@ abstract final class ProfessorTab {
 }
 
 class ProfessorShell extends StatefulWidget {
-  const ProfessorShell({super.key});
+  const ProfessorShell({super.key, required this.name});
+
+  final String name;
 
   @override
   State<ProfessorShell> createState() => _ProfessorShellState();
@@ -96,6 +98,7 @@ class _ProfessorShellState extends State<ProfessorShell> {
           index: _index,
           children: [
             ProfessorHomeScreen(
+              name: widget.name,
               materialTotal: _materialTotal,
               latestNotice: _notices.firstOrNull,
               onPostMaterial: _newMaterial,

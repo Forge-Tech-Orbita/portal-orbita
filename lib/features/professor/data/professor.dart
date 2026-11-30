@@ -34,14 +34,18 @@ bool isAtRisk(StudentAttendance student, int meetings) =>
 
 class ClassNotice {
   const ClassNotice({
+    required this.id,
     required this.title,
+    required this.message,
     required this.classCode,
     required this.date,
-    required this.readBy,
   });
 
+  final String id;
   final String title;
+
+  /// Texto digitado pelo professor, com as quebras de linha preservadas.
+  final String message;
   final String classCode;
   final String date;
-  final int readBy;
 }

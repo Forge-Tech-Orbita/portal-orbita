@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Portal Orbita</string>
+	<string>Portal Órbita</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>O Portal Órbita usa o Face ID para desbloquear sua sessão.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>O Portal Órbita usa a câmera para tirar sua foto de perfil.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

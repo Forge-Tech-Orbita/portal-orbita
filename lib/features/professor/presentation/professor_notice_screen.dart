@@ -32,7 +32,6 @@ class _ProfessorNoticeScreenState extends State<ProfessorNoticeScreen> {
   final _title = TextEditingController();
   final _message = TextEditingController();
   var _classCode = teachingClasses.first.code;
-  var _notify = true;
   bool _sending = false;
 
   Future<void> _publish() async {
@@ -46,12 +45,15 @@ class _ProfessorNoticeScreenState extends State<ProfessorNoticeScreen> {
 
     widget.onPublished(
       ClassNotice(
+        // shortcut: ID local da sessão, sem backend para gerar identificadores.
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
         title: _title.text.trim(),
+        message: _message.text.trim(),
         classCode: _classCode,
         date: _today(),
-        readBy: 0,
       ),
     );
+    final classCode = _classCode;
     _formKey.currentState!.reset();
     _title.clear();
     _message.clear();
@@ -61,9 +63,8 @@ class _ProfessorNoticeScreenState extends State<ProfessorNoticeScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            _notify
-                ? 'Comunicado publicado para $_classCode e alunos notificados.'
-                : 'Comunicado publicado para $_classCode.',
+            'Comunicado de $classCode salvo na lista local. '
+            'Demonstração: nenhum aluno é notificado.',
           ),
         ),
       );
@@ -140,16 +141,13 @@ class _ProfessorNoticeScreenState extends State<ProfessorNoticeScreen> {
                     : null,
               ),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.notifications_outlined),
-              title: const Text('Notificar alunos'),
-              subtitle: const Text('Aparece em Notificações do aluno'),
-              value: _notify,
-              onChanged: _sending
-                  ? null
-                  : (value) => setState(() => _notify = value),
+            const SizedBox(height: 12),
+            Text(
+              'Demonstração local: o comunicado fica só nesta sessão e não '
+              'é enviado nem notificado aos alunos.',
+              style: textTheme.bodySmall,
             ),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _sending ? null : _publish,
               icon: const Icon(Icons.send_outlined, size: 18),
@@ -164,15 +162,61 @@ class _ProfessorNoticeScreenState extends State<ProfessorNoticeScreen> {
                 child: InfoCard(
                   icon: Icons.campaign_outlined,
                   title: notice.title,
-                  subtitle:
-                      '${notice.classCode} · ${notice.date} · lido por ${notice.readBy}',
+                  subtitle: '${notice.classCode} · ${notice.date}',
                   trailing: const StatusTag(
                     label: 'Publicado',
                     tone: TagTone.success,
                   ),
+                  showChevron: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _NoticeDetailScreen(notice: notice),
+                    ),
+                  ),
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoticeDetailScreen extends StatelessWidget {
+  const _NoticeDetailScreen({required this.notice});
+
+  final ClassNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Comunicado')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(notice.title, style: textTheme.titleLarge),
+              const SizedBox(height: 12),
+              InfoCard(
+                icon: Icons.groups_outlined,
+                title: 'Turma ${notice.classCode}',
+                subtitle: 'Publicado em ${notice.date}',
+              ),
+              const SizedBox(height: 12),
+              Text('Mensagem', style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(notice.message, style: textTheme.bodyLarge),
+              const SizedBox(height: 16),
+              Text(
+                'Demonstração local: este comunicado não foi enviado aos alunos.',
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

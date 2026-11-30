@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:portal_orbita/core/mock/notices_mock.dart';
 import 'package:portal_orbita/core/mock/student_mock.dart';
 import 'package:portal_orbita/core/models/learning_material.dart';
 import 'package:portal_orbita/core/widgets/decorative_barcode.dart';
@@ -9,6 +8,7 @@ import 'package:portal_orbita/core/widgets/notice_tile.dart';
 import 'package:portal_orbita/core/widgets/student_id_card.dart';
 
 import 'helpers.dart';
+import 'notices_fixtures.dart';
 
 Future<void> pumpComponent(WidgetTester tester, Widget child) {
   return pumpScreen(
@@ -61,15 +61,15 @@ void main() {
     expect(find.byType(DecorativeBarcode), findsNothing);
   });
 
-  testWidgets('aviso compacto usa título curto, resumo e etiqueta', (
+  testWidgets('aviso compacto usa título, início do texto e etiqueta', (
     tester,
   ) async {
     await pumpComponent(
       tester,
-      NoticeTile(notice: recentNotices.first, compact: true),
+      NoticeTile(notice: demoNotices[1], compact: true),
     );
-    expect(find.text('Matrícula 2027.1'), findsOneWidget);
-    expect(find.text('Inscrições abrem em 01/12 às 8h'), findsOneWidget);
+    expect(find.text('Matrícula do próximo período'), findsOneWidget);
+    expect(find.textContaining('As inscrições para o período'), findsOneWidget);
     expect(find.text('Acadêmico'), findsOneWidget);
   });
 

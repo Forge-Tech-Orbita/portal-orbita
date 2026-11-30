@@ -25,7 +25,7 @@ Execute separadamente:
 
 ```text
 dart format --output=none --set-exit-if-changed lib test
-flutter analyze --no-pub
+flutter analyze --no-pub --no-fatal-infos
 flutter test --no-pub
 git diff --check
 ```
@@ -33,6 +33,7 @@ git diff --check
 - No primeiro erro, investigue/corrija, reexecute a verificação que falhou e complete as restantes, conforme `.ai/rules/geral.md`.
 - Formate somente arquivos afetados com `dart format <caminho>`; não use formatação ampla para modificar trabalho fora do escopo.
 - Não introduza novos erros/warnings. Registre falhas e avisos preexistentes sem escondê-los ou corrigi-los fora do pedido; não altere expectativas para mascarar regressões.
+- `--no-fatal-infos` mantém todos os diagnósticos visíveis e só reprova o gate em warning ou erro. Ele existe porque o SDK atual marca `package:flutter/material.dart` como obsoleto (`deprecated_member_use`, nível `info`) em dezenas de arquivos; não é autorização para ignorar outros `info`. Não introduza novos `info`; a migração para `material_ui` é uma decisão separada da equipe.
 
 ## Testes
 
@@ -55,6 +56,6 @@ git diff --check
 ## Documentação e hook
 
 - Para documentação apenas, confira caminhos, links, referências dos consumidores, frontmatter/JSON aplicáveis e `git diff --check`. Confira arquivos não rastreados separadamente; não rode gates Flutter nem reformate o app sem necessidade.
-- Preserve `@AGENTS.md` em `CLAUDE.md`, fora de crases/cercas, com alvo existente e sem cópia das regras. Uma frase curta junto da importação é aceita.
+- Ao alterar instruções gerais, mantenha `CLAUDE.md` como cópia integral de `AGENTS.md` e confira que o conteúdo é idêntico. Não duplique as regras temáticas de `.ai/rules/` nos dois arquivos.
 - Ao alterar `.claude/hooks/check.sh`, execute `bash -n .claude/hooks/check.sh` e `bash .claude/hooks/check-self-test.sh` em Bash. Os testes isolados não substituem a suíte Flutter.
 - O hook cobre formato/análise de alterações relevantes no status; não substitui testes, build ou validação funcional nem autoriza operações Git.

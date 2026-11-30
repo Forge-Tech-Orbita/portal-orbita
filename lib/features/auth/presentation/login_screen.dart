@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/institution_catalog.dart';
+import '../../../core/theme/orbita_colors.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/orbit_logo.dart';
 import '../data/academic_session.dart';
+import '../data/staff_profile.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialStaffRole});
+
+  final StaffRole? initialStaffRole;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -18,6 +21,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _registration = TextEditingController();
   final _password = TextEditingController();
   String _institution = institutions.keys.first;
+  late StaffRole? _staffRole = widget.initialStaffRole;
+  var _obscurePassword = true;
 
   Future<void> _login() async {
     final session = AcademicSessionScope.maybeOf(context);
@@ -29,8 +34,27 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
     final password = _password.text;
     _password.clear();
-    await session.signIn(_institution, _registration.text.trim(), password);
+    await session.signIn(
+      _institution,
+      _registration.text.trim(),
+      password,
+      staffRole: _staffRole,
+    );
   }
+
+  void _switchAccess(StaffRole? role) {
+    _formKey.currentState!.reset();
+    _registration.clear();
+    _password.clear();
+    setState(() {
+      _institution = institutions.keys.first;
+      _staffRole = role;
+      _obscurePassword = true;
+    });
+  }
+
+  void _togglePasswordVisibility() =>
+      setState(() => _obscurePassword = !_obscurePassword);
 
   @override
   void dispose() {
@@ -59,7 +83,33 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 32),
                       const OrbitLogo(),
                       const SizedBox(height: 28),
-                      const Text('Acesso do aluno · Firebase'),
+                      Text(
+                        'Escolha seu perfil de acesso',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final (role, label) in const [
+                            (null, 'Aluno'),
+                            (StaffRole.professor, 'Professor'),
+                            (StaffRole.coordination, 'Coordenação'),
+                            (StaffRole.admin, 'Administrador'),
+                          ])
+                            ChoiceChip(
+                              label: Text(label),
+                              selected: _staffRole == role,
+                              showCheckmark: true,
+                              onSelected: busy || (session?.hasAccount ?? false)
+                                  ? null
+                                  : (selected) {
+                                      if (selected) _switchAccess(role);
+                                    },
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
                         initialValue: _institution,
@@ -86,6 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           enabled: !busy,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.username],
                           decoration: const InputDecoration(
                             hintText: 'Digite sua matrícula',
                           ),
@@ -108,12 +159,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: TextFormField(
                           controller: _password,
                           enabled: !busy,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           autocorrect: false,
                           enableSuggestions: false,
                           textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
+                          autofillHints: const [AutofillHints.password],
+                          decoration: InputDecoration(
                             hintText: 'Digite sua senha',
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Mostrar senha'
+                                  : 'Ocultar senha',
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: busy
+                                  ? null
+                                  : _togglePasswordVisibility,
+                            ),
                           ),
                           validator: (value) => (value ?? '').isEmpty
                               ? 'Senha obrigatória'
@@ -122,8 +187,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      if (session?.error case final String error)
-                        Text(error, semanticsLabel: 'Erro: $error'),
+                      if (session?.error case final String error) ...[
+                        Text(
+                          error,
+                          semanticsLabel: 'Erro: $error',
+                          style: TextStyle(
+                            color: OrbitaColors.of(context).alert,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       FilledButton.icon(
                         onPressed: busy ? null : _login,
                         icon: const Icon(Icons.arrow_forward),
@@ -136,29 +209,22 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () => showDialog<void>(
                                 context: context,
-                                builder: (context) => const AlertDialog(
-                                  title: Text('Recuperação de acesso'),
-                                  content: Text(
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Recuperação de acesso'),
+                                  content: const Text(
                                     'Solicite a redefinição ao responsável pelas contas de demonstração.',
                                   ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                      child: const Text('Entendi'),
+                                    ),
+                                  ],
                                 ),
                               ),
                         child: const Text('Esqueci minha senha'),
                       ),
-                      const Divider(),
-                      const Text(
-                        'Protótipos demonstrativos · sem autenticação',
-                      ),
-                      for (final entry in const [
-                        ('Professor', AppRoutes.professor),
-                        ('Coordenação', AppRoutes.coordination),
-                      ])
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => Navigator.of(context).pushNamed(entry.$2),
-                          child: Text('Demonstração: ${entry.$1}'),
-                        ),
                       if (session?.error != null)
                         TextButton(
                           onPressed: busy ? null : session?.signOut,

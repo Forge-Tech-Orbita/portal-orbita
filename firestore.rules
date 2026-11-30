@@ -11,6 +11,22 @@ service cloud.firestore {
         && request.auth.token.email ==
           data.instituicaoId + '.' + data.matricula + '@auth.orbita.example';
     }
+    // staff/{uid}: name, role e institutionId são strings; active é booleano.
+    function activeStaff(data) {
+      return data.active == true
+        && data.name is string
+        && data.name.size() > 0
+        && data.role in ['professor', 'coordination', 'admin']
+        && data.institutionId in ['inst-demo', 'inst-horizonte']
+        && request.auth.token.email is string
+        && request.auth.token.email.matches(
+          '^' + data.institutionId + '[.][0-9]{1,20}@auth[.]orbita[.]example$'
+        );
+    }
+    match /staff/{uid} {
+      // Provisionamento pelo operador; clientes só confirmam o vínculo próprio.
+      allow get: if owner(uid) && activeStaff(resource.data);
+    }
     match /students/{uid} {
       allow get: if owner(uid) && validIdentity(resource.data);
       allow update: if owner(uid) && validIdentity(resource.data)
@@ -24,6 +40,17 @@ service cloud.firestore {
             && request.resource.data.cursoId == 'si')
         )
         && get(/databases/$(database)/documents/institutions/$(resource.data.instituicaoId)/courses/$(request.resource.data.cursoId)).data.ativo == true;
+      allow update: if owner(uid) && validIdentity(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['telefone', 'emailPessoal', 'cep', 'endereco'])
+        && request.resource.data.get('telefone', '') is string
+        && request.resource.data.get('emailPessoal', '') is string
+        && request.resource.data.get('cep', '') is string
+        && request.resource.data.get('endereco', '') is string
+        && request.resource.data.get('telefone', '').size() <= 20
+        && request.resource.data.get('emailPessoal', '').size() <= 254
+        && request.resource.data.get('cep', '').size() <= 9
+        && request.resource.data.get('endereco', '').size() <= 200;
       match /grades/{gradeId} {
         // Preservar o get existente das contas A/B, inclusive sem perfil novo.
         allow get: if owner(uid);
@@ -40,6 +67,14 @@ service cloud.firestore {
       allow read: if request.auth != null
         && validIdentity(get(/databases/$(database)/documents/students/$(request.auth.uid)).data)
         && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.instituicaoId == institutionId;
+      // Mural: leitura pelo aluno do próprio curso; escrita só por operador
+      // autorizado fora do app (nenhuma regra concede escrita a clientes).
+      match /notices/{noticeId} {
+        allow read: if request.auth != null
+          && validIdentity(get(/databases/$(database)/documents/students/$(request.auth.uid)).data)
+          && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.instituicaoId == institutionId
+          && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.cursoId == courseId;
+      }
     }
   }
 }

@@ -19,6 +19,18 @@ enum ScheduleDay {
       date.weekday == DateTime.sunday ? saturday : values[date.weekday - 1];
 }
 
+const _weekdayNames = [
+  'segunda',
+  'terça',
+  'quarta',
+  'quinta',
+  'sexta',
+  'sábado',
+  'domingo',
+];
+
+String weekdayName(DateTime date) => _weekdayNames[date.weekday - 1];
+
 class ScheduledClass {
   const ScheduledClass({
     required this.time,
@@ -48,7 +60,7 @@ NextClass? nextClassFrom(
   DateTime now,
 ) {
   final nowMinutes = now.hour * 60 + now.minute;
-  for (var offset = 0; offset < 7; offset++) {
+  for (var offset = 0; offset <= 7; offset++) {
     final date = now.add(Duration(days: offset));
     if (date.weekday == DateTime.sunday) continue;
     final lessons = [...?schedule[ScheduleDay.forDate(date)]]

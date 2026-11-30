@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 import 'package:portal_orbita/core/widgets/material_tile.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 import 'package:portal_orbita/features/materials/presentation/new_material_screen.dart';
 import 'package:portal_orbita/features/professor/data/professor.dart';
 import 'package:portal_orbita/features/professor/data/professor_mock.dart';
 import 'package:portal_orbita/features/professor/presentation/attendance_screen.dart';
+import 'package:portal_orbita/features/professor/presentation/professor_notice_screen.dart';
 import 'package:portal_orbita/features/professor/presentation/professor_shell.dart';
 
 import 'helpers.dart';
 
-Future<void> openProfessor(WidgetTester tester) => loginAs(tester, 'P2019042');
+Future<void> openProfessor(WidgetTester tester) =>
+    pumpTestApp(tester, repository: staffRepository(StaffRole.professor));
 
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(
@@ -23,6 +26,35 @@ Future<void> openTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('formulário do professor autentica e encerra a sessão', (
+    tester,
+  ) async {
+    final auth = staffRepository(StaffRole.professor)..account = null;
+    await pumpTestApp(tester, repository: auth);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Professor'));
+    expect(accessChip(tester, 'Professor').selected, isTrue);
+
+    Future<void> submit(String registration) async {
+      await tester.enterText(find.byType(TextFormField).first, registration);
+      await tester.enterText(find.byType(TextFormField).last, 'test-only');
+      await tapVisible(tester, find.text('ENTRAR NO PORTAL'));
+    }
+
+    await submit('600000002');
+    expect(find.textContaining('Não foi possível entrar'), findsOneWidget);
+    await submit('600000001');
+    expect(find.text('Funcionário de teste'), findsOneWidget);
+    expect(auth.signInCalls, 2);
+
+    await tapVisible(
+      tester,
+      find.bySemanticsLabel('Conta de Funcionário de teste'),
+    );
+    await tapVisible(tester, find.text('Encerrar sessão'));
+    expect(accessChip(tester, 'Aluno').selected, isTrue);
+    expect(auth.account, isNull);
+  });
+
   test('frequência arredonda e marca risco abaixo de 75%', () {
     const carla = StudentAttendance(name: 'Carla', absences: 7);
     const marina = StudentAttendance(name: 'Marina', absences: 2);
@@ -42,12 +74,14 @@ void main() {
     await openProfessor(tester);
 
     expect(find.byType(ProfessorShell), findsOneWidget);
-    expect(find.text(professorName), findsOneWidget);
+    expect(find.text('Funcionário de teste'), findsOneWidget);
+    expect(find.textContaining('comunicados demonstrativos'), findsOneWidget);
     for (final text in ['3', '12', '104', 'Seg · 19:00']) {
       expect(find.text(text), findsOneWidget);
     }
     expect(find.text('3 alunos abaixo de 75% em IA'), findsOneWidget);
-    expect(find.text('Comunicado lido por 31 de 38'), findsOneWidget);
+    expect(find.text('Último comunicado'), findsOneWidget);
+    expect(find.textContaining('lido por'), findsNothing);
     expect(
       find.text(
         'Notas e chamada são lançadas no sistema acadêmico da instituição.',
@@ -188,9 +222,96 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('alunos notificados'), findsOneWidget);
+    expect(find.textContaining('nenhum aluno é notificado'), findsOneWidget);
     expect(find.text('Prova adiada'), findsOneWidget);
     expect(find.text('Aula de revisão na segunda'), findsOneWidget);
+    expect(find.text('Notificar alunos'), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.textContaining('lido por'), findsNothing);
+  });
+
+  testWidgets('comunicado publicado guarda a mensagem com quebras de linha', (
+    tester,
+  ) async {
+    final published = <ClassNotice>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfessorNoticeScreen(
+            notices: professorNotices,
+            onPublished: published.add,
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextFormField).at(0), '  Prova adiada ');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      '  Linha 1\nLinha 2  ',
+    );
+    await tapVisible(tester, find.text('Publicar comunicado'));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+
+    expect(published, hasLength(1));
+    expect(published.single.title, 'Prova adiada');
+    expect(published.single.message, 'Linha 1\nLinha 2');
+    expect(published.single.classCode, teachingClasses.first.code);
+    expect(published.single.id, isNotEmpty);
+    expect(find.textContaining('nenhum aluno é notificado'), findsOneWidget);
+    expect(find.textContaining('alunos notificados'), findsNothing);
+  });
+
+  testWidgets('comunicado publicado abre com a mensagem de várias linhas', (
+    tester,
+  ) async {
+    await openProfessor(tester);
+    await openTab(tester, 'Avisos');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Prova adiada');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Primeira linha da mensagem.\nSegunda linha da mensagem.',
+    );
+    await tapVisible(tester, find.text('Publicar comunicado'));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, find.text('Prova adiada'));
+    expect(find.text('Comunicado'), findsOneWidget);
+    expect(find.text('Prova adiada'), findsOneWidget);
+    expect(find.text('Turma ESW-412-N'), findsOneWidget);
+    expect(find.textContaining('Publicado em '), findsOneWidget);
+    expect(
+      find.text('Primeira linha da mensagem.\nSegunda linha da mensagem.'),
+      findsOneWidget,
+    );
+    expect(find.byType(SingleChildScrollView), findsWidgets);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Publicar comunicado'), findsOneWidget);
+  });
+
+  testWidgets('comunicado de exemplo abre os detalhes', (tester) async {
+    await openProfessor(tester);
+    await openTab(tester, 'Avisos');
+
+    await tapVisible(tester, find.text('Aula de revisão na segunda'));
+    expect(find.text('Turma ESW-412-N'), findsOneWidget);
+    expect(find.text('Publicado em 09/11'), findsOneWidget);
+    expect(
+      find.text(
+        'Na segunda haverá aula de revisão para a prova.\n'
+        'Traga suas dúvidas sobre busca heurística.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('avatar encerra a sessão do professor', (tester) async {

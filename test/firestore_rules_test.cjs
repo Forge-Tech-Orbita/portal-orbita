@@ -41,6 +41,9 @@ before(async () => {
     ['grades-b', 'inst-demo', '202600012'],
     ['grades-c', 'inst-horizonte', '202600011'],
     ['invalid', 'inst-demo', '202600013'],
+    ['professor', 'inst-demo', '600000001'],
+    ['coordination', 'inst-demo', '700000001'],
+    ['admin', 'inst-demo', '800000001'],
   ]) {
     const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator`, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -53,7 +56,12 @@ before(async () => {
     assert.equal(response.status, 200);
     const {localId: uid, idToken: token} = await response.json();
     accounts[key] = {uid, token};
-    if (key !== 'orphan') {
+    if (['professor', 'coordination', 'admin'].includes(key)) {
+      const result = await request(`staff/${uid}`, 'owner', 'PATCH', {
+        name: `Funcionário ${key}`, role: key, institutionId: institution, active: true,
+      });
+      assert.equal(result.status, 200);
+    } else if (key !== 'orphan') {
       const result = await request(`students/${uid}`, 'owner', 'PATCH', {
         nome: `Aluno ${key}`, matricula: key === 'invalid' ? '999' : registration,
         instituicaoId: institution,
@@ -94,6 +102,43 @@ before(async () => {
       )).status, 200);
     }
   }
+  for (const [institution, course] of [
+    ['inst-demo', 'si'], ['inst-demo', 'adm'], ['inst-horizonte', 'si'],
+  ]) {
+    assert.equal((await request(
+      `institutions/${institution}/courses/${course}/notices/aviso-1`,
+      'owner', 'PATCH', {
+        title: `Aviso ${institution}/${course}`, body: 'Texto', category: 'academic',
+        status: 'active', publishedAt: '2026-11-29T10:00:00Z',
+      },
+    )).status, 200);
+  }
+});
+
+test('somente o titular pode confirmar vínculo ativo e válido; cliente não provisiona', async () => {
+  const {a, professor, coordination, admin} = accounts;
+  for (const account of [professor, coordination, admin]) {
+    assert.equal((await request(`staff/${account.uid}`, account.token)).status, 200);
+    assert.equal((await request(`staff/${account.uid}`, a.token)).status, 403);
+    assert.equal((await request(`staff/${account.uid}`)).status, 403);
+  }
+  assert.equal((await request('staff', admin.token)).status, 403);
+  assert.equal((await request(`staff/${professor.uid}`, coordination.token)).status, 403);
+  assert.equal((await request(`students/${a.uid}`, admin.token)).status, 403);
+
+  const path = `staff/${professor.uid}`;
+  const membership = {name: 'Professor', role: 'professor', institutionId: 'inst-demo', active: true};
+  assert.equal((await request(`staff/${a.uid}`, a.token, 'PATCH', membership)).status, 403);
+  assert.equal((await request(path, professor.token, 'PATCH', {...membership, role: 'admin'})).status, 403);
+  assert.equal((await request(path, admin.token, 'DELETE')).status, 403);
+  assert.equal((await request(path, professor.token, 'DELETE')).status, 403);
+
+  for (const changes of [{active: false}, {institutionId: 'inst-horizonte'}, {role: 'student'}]) {
+    assert.equal((await request(path, 'owner', 'PATCH', {...membership, ...changes})).status, 200);
+    assert.equal((await request(path, professor.token)).status, 403);
+  }
+  assert.equal((await request(path, 'owner', 'DELETE')).status, 200);
+  assert.equal((await request(path, professor.token)).status, 403);
 });
 
 function queryGrades(uid, token, filters = {
@@ -200,6 +245,24 @@ test('curso pertence à instituição, deve estar ativo e só pode ser escolhido
   assert.equal((await request('institutions/inst-horizonte/courses/si', c.token)).status, 200);
 });
 
+test('titular grava apenas contato válido; terceiros e outros campos são negados', async () => {
+  const {a, b} = accounts;
+  const fieldsList = ['telefone', 'emailPessoal', 'cep', 'endereco'];
+  const query = '?' + fieldsList.map(f => `updateMask.fieldPaths=${f}`).join('&');
+  const contact = {telefone: '(11) 91234-5678', emailPessoal: 'a@exemplo.com', cep: '01310-100', endereco: 'Rua A, 1'};
+  assert.equal((await request(`students/${a.uid}`, a.token, 'PATCH', contact, query)).status, 200);
+  assert.equal((await request(`students/${a.uid}`, b.token, 'PATCH', contact, query)).status, 403);
+  assert.equal((await request(`students/${a.uid}`, undefined, 'PATCH', contact, query)).status, 403);
+  assert.equal((await request(`students/${a.uid}`, a.token, 'PATCH',
+    {...contact, endereco: 'x'.repeat(201)}, query)).status, 403);
+  assert.equal((await request(`students/${a.uid}`, a.token, 'PATCH',
+    {telefone: 11999999999}, '?updateMask.fieldPaths=telefone')).status, 403);
+  assert.equal((await request(`students/${a.uid}`, a.token, 'PATCH',
+    {nome: 'alterado', ...contact, telefone: '(11) 90000-0000'}, query + '&updateMask.fieldPaths=nome')).status, 403);
+  assert.equal((await request(`students/${a.uid}`, a.token, 'PATCH',
+    {matricula: '1'}, '?updateMask.fieldPaths=matricula')).status, 403);
+});
+
 test('preservar get de notas; negar list, escrita e acesso de terceiros', async () => {
   const {a, b, orphan} = accounts;
   const path = `students/${a.uid}/grades/existing`;
@@ -249,4 +312,60 @@ test('catálogo permite ler inativos, mas a consulta de ativos os exclui e isola
     ['si'],
   );
   assert.equal((await query(c.token)).status, 403);
+});
+
+function queryNotices(institution, course, token) {
+  return fetch(`${base}/institutions/${institution}/courses/${course}:runQuery`, {
+    method: 'POST',
+    headers: {
+      ...(token ? {Authorization: `Bearer ${token}`} : {}),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({structuredQuery: {
+      from: [{collectionId: 'notices'}],
+      orderBy: [{field: {fieldPath: 'publishedAt'}, direction: 'DESCENDING'}],
+      limit: 20,
+    }}),
+  });
+}
+
+test('mural: aluno lê somente os avisos do próprio curso e instituição', async () => {
+  for (const [key, institution, course] of [
+    ['grades-a', 'inst-demo', 'si'],
+    ['grades-b', 'inst-demo', 'adm'],
+    ['grades-c', 'inst-horizonte', 'si'],
+  ]) {
+    const response = await queryNotices(institution, course, accounts[key].token);
+    assert.equal(response.status, 200);
+    const rows = (await response.json()).filter(row => row.document);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].document.fields.title.stringValue, `Aviso ${institution}/${course}`);
+    assert.equal((await request(
+      `institutions/${institution}/courses/${course}/notices/aviso-1`, accounts[key].token,
+    )).status, 200);
+  }
+});
+
+test('mural: nega outro curso, outra instituição, sem login, sem perfil e identidade inválida', async () => {
+  for (const [key, institution, course] of [
+    ['grades-a', 'inst-demo', 'adm'],
+    ['grades-b', 'inst-demo', 'si'],
+    ['grades-c', 'inst-demo', 'si'],
+    ['grades-a', 'inst-horizonte', 'si'],
+    ['orphan', 'inst-demo', 'si'],
+    ['invalid', 'inst-demo', 'si'],
+  ]) {
+    assert.equal((await queryNotices(institution, course, accounts[key].token)).status, 403, `${key} ${institution}/${course}`);
+  }
+  assert.equal((await queryNotices('inst-demo', 'si', null)).status, 403);
+});
+
+test('mural: nenhum cliente cria, altera ou apaga avisos', async () => {
+  const path = 'institutions/inst-demo/courses/si/notices';
+  const data = {title: 'X', body: 'Y', category: 'academic', status: 'active', publishedAt: 'z'};
+  const {token} = accounts['grades-a'];
+  assert.equal((await request(`${path}/novo`, token, 'PATCH', data)).status, 403);
+  assert.equal((await request(`${path}/aviso-1`, token, 'PATCH', {...data, title: 'Z'})).status, 403);
+  assert.equal((await request(`${path}/aviso-1`, token, 'DELETE')).status, 403);
+  assert.equal((await request(`${path}/novo`, null, 'PATCH', data)).status, 403);
 });

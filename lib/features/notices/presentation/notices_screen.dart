@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/mock/notices_mock.dart';
 import '../../../core/models/notice.dart';
 import '../../../core/widgets/notice_tile.dart';
 import '../../../core/widgets/status_tag.dart';
+import '../data/notices_controller.dart';
 
 class NoticesScreen extends StatefulWidget {
   const NoticesScreen({super.key});
@@ -37,8 +37,10 @@ class _NoticesScreenState extends State<NoticesScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final events = demoNotices.where((notice) => notice.isEvent);
-    final others = demoNotices.where((notice) => !notice.isEvent).toList();
+    final mural = NoticesScope.maybeOf(context);
+    final notices = mural?.notices ?? const <Notice>[];
+    final events = notices.where((notice) => notice.isEvent);
+    final others = notices.where((notice) => !notice.isEvent).toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mural de avisos')),
@@ -52,6 +54,31 @@ class _NoticesScreenState extends State<NoticesScreen> {
                 'Comunicados e eventos do curso e da instituição',
                 style: textTheme.bodySmall,
               ),
+              if (mural != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: mural.loading ? null : mural.reload,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(
+                      mural.error == null
+                          ? 'Atualizar avisos'
+                          : 'Tentar novamente',
+                    ),
+                  ),
+                ),
+              if (mural?.loading ?? false)
+                const Center(
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Carregando avisos',
+                  ),
+                ),
+              if (mural?.error != null) Text(mural!.error!),
+              if (mural != null &&
+                  !mural.loading &&
+                  mural.error == null &&
+                  notices.isEmpty)
+                const Text('Nenhum aviso publicado para o seu curso.'),
               const SizedBox(height: 12),
               for (final event in events) ...[
                 _EventCard(
@@ -96,24 +123,39 @@ class _EventCard extends StatelessWidget {
           children: [
             Text(notice.title, style: textTheme.titleSmall),
             const SizedBox(height: 4),
-            const StatusTag(label: 'Evento', tone: TagTone.danger),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                const StatusTag(label: 'Evento', tone: TagTone.danger),
+                if (notice.cancelled)
+                  const StatusTag(label: 'Cancelado', tone: TagTone.neutral),
+              ],
+            ),
             const SizedBox(height: 6),
             Text(notice.body),
-            Text(notice.eventDetails!, style: textTheme.bodySmall),
+            Text(notice.event!.details, style: textTheme.bodySmall),
             const SizedBox(height: 10),
-            confirmed
-                ? OutlinedButton.icon(
-                    onPressed: onToggle,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Presença confirmada'),
-                  )
-                : FilledButton(
-                    onPressed: onToggle,
-                    child: const Text('Confirmar presença'),
-                  ),
+            if (notice.cancelled)
+              const Text(
+                'Evento cancelado: a presença não pode ser confirmada.',
+              )
+            else if (!notice.event!.askConfirmation)
+              const SizedBox.shrink()
+            else if (confirmed)
+              OutlinedButton.icon(
+                onPressed: onToggle,
+                icon: const Icon(Icons.check),
+                label: const Text('Presença confirmada'),
+              )
+            else
+              FilledButton(
+                onPressed: onToggle,
+                child: const Text('Confirmar presença'),
+              ),
             const SizedBox(height: 6),
             Text(
-              '${notice.author} · ${notice.dateText}',
+              '${notice.author ?? 'Instituição'} · ${notice.dateText}',
               style: textTheme.bodySmall,
             ),
           ],

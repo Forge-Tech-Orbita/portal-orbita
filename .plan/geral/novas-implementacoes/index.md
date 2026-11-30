@@ -143,7 +143,7 @@ pendente**.
 | Sessão | Implementado por (`@` GitHub) | Status | Branch / PR / SHA | Escopo resolvido / validações / pendências |
 | --- | --- | --- | --- | --- |
 | S01 | — | Planejada | — | — |
-| S02 | — | Implementado — validação pendente | `fix/preservar-eventos-da-coordenacao` / PR e SHA a registrar | Publicação local preserva ID, descrição, público e, em evento, data, hora, local e pedido de confirmação; detalhes abrem pela lista. Textos não prometem envio ao aluno. Etiqueta de tipo removida dos cards por falta de largura com texto 2×; o tipo segue no subtítulo e no ícone. Sem Firebase. Análise sem diagnósticos novos e 317 testes Flutter aprovados. Aceite em celular pendente na rodada conjunta. |
+| S02 | @EduBelfort06 | Implementado — validação pendente | `fix/preservar-eventos-da-coordenacao` / [PR #59](https://github.com/Forge-Tech-Orbita/portal-orbita/pull/59) / `adaa688` | Publicação local preserva ID, descrição, público e, em evento, data, hora, local e pedido de confirmação; detalhes abrem pela lista. Textos não prometem envio ao aluno. Etiqueta de tipo removida dos cards por falta de largura com texto 2×; o tipo segue no subtítulo e no ícone. Sem Firebase. Análise sem diagnósticos novos e 317 testes Flutter aprovados. Aceite em celular pendente na rodada conjunta. |
 | S03 | — | Planejada | — | — |
 | S04 | — | Planejada | — | — |
 | S05 | — | Planejada | — | — |

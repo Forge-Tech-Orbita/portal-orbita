@@ -98,15 +98,21 @@ const professorMaterials = [
 
 const professorNotices = [
   ClassNotice(
+    id: 'entrega-projeto-prorrogada',
     title: 'Entrega do projeto prorrogada',
+    message:
+        'A entrega do projeto foi prorrogada em uma semana.\n'
+        'Use o tempo extra para revisar a documentação.',
     classCode: 'ESW-412-N',
     date: '18/11',
-    readBy: 31,
   ),
   ClassNotice(
+    id: 'aula-revisao-segunda',
     title: 'Aula de revisão na segunda',
+    message:
+        'Na segunda haverá aula de revisão para a prova.\n'
+        'Traga suas dúvidas sobre busca heurística.',
     classCode: 'ESW-412-N',
     date: '09/11',
-    readBy: 31,
   ),
 ];

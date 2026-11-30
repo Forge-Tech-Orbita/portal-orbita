@@ -39,9 +39,6 @@ class ProfessorHomeScreen extends StatelessWidget {
         .length;
     final students = teachingClasses.fold(0, (sum, c) => sum + c.students);
     final notice = latestNotice;
-    final noticeClass = teachingClasses
-        .where((c) => c.code == notice?.classCode)
-        .firstOrNull;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -165,9 +162,7 @@ class ProfessorHomeScreen extends StatelessWidget {
             const SizedBox(height: 8),
             InfoCard(
               icon: Icons.campaign_outlined,
-              title: noticeClass == null
-                  ? 'Comunicado lido por ${notice.readBy}'
-                  : 'Comunicado lido por ${notice.readBy} de ${noticeClass.students}',
+              title: 'Último comunicado',
               subtitle: '${notice.title} · ${notice.classCode}',
               trailing: const StatusTag(
                 label: 'Publicado',

@@ -5,6 +5,7 @@ import '../../../core/mock/student_mock.dart';
 import '../../auth/data/academic_session.dart';
 import '../../notices/data/notices_controller.dart';
 import '../../../core/models/app_notification.dart';
+import '../../../core/models/demo_avatars.dart';
 import '../../../core/widgets/notice_tile.dart';
 import '../../../core/widgets/page_heading.dart';
 import '../../../core/widgets/student_id_card.dart';
@@ -12,9 +13,15 @@ import 'widgets/next_class_card.dart';
 import 'widgets/quick_action_tile.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.nextClass, required this.notifications});
+  const HomeScreen({
+    super.key,
+    this.nextClass,
+    required this.notifications,
+    this.demoAvatars,
+  });
 
   final HomeNextClass? nextClass;
+  final DemoAvatars? demoAvatars;
 
   /// Notificações compartilhadas com a tela de notificações (badge do sino).
   final ValueNotifier<List<AppNotification>> notifications;
@@ -22,8 +29,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final student =
-        AcademicSessionScope.maybeOf(context)?.profile?.student ?? demoStudent;
+    final profile = AcademicSessionScope.maybeOf(context)?.profile;
+    final student = profile?.student ?? demoStudent;
     final nextClass = this.nextClass;
     final mural = NoticesScope.maybeOf(context);
 
@@ -69,7 +76,16 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          StudentIdCard(student: student),
+          if (demoAvatars case final avatars?)
+            ListenableBuilder(
+              listenable: avatars,
+              builder: (context, _) => StudentIdCard(
+                student: student,
+                photo: DemoAvatars.options[avatars.selected(profile?.uid)],
+              ),
+            )
+          else
+            StudentIdCard(student: student),
           if (nextClass != null) ...[
             const SizedBox(height: 12),
             NextClassCard(nextClass: nextClass),

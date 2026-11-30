@@ -1,16 +1,23 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:portal_orbita/core/mock/student_mock.dart';
+import 'package:portal_orbita/core/models/app_notification.dart';
+import 'package:portal_orbita/core/models/demo_avatars.dart';
 import 'package:portal_orbita/core/models/student_profile.dart';
 import 'package:portal_orbita/core/widgets/student_id_card.dart';
+import 'package:portal_orbita/features/auth/data/academic_session.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
+import 'package:portal_orbita/features/home/presentation/home_screen.dart';
 import 'package:portal_orbita/features/navigation/presentation/main_navigation_screen.dart';
 import 'package:portal_orbita/features/profile/presentation/edit_profile_screen.dart';
 import 'package:portal_orbita/features/profile/presentation/profile_screen.dart';
 import 'package:portal_orbita/features/support/presentation/support_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_auth_repository.dart';
 import 'helpers.dart';
@@ -293,6 +300,115 @@ void main() {
       find.text('Não foi possível carregar a foto. Verifique as permissões.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('avatar da demonstração persiste só para o UID que escolheu', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final avatars = DemoAvatars(preferences);
+    final notifications = ValueNotifier<List<AppNotification>>([]);
+    final auth = FakeAuthRepository();
+    final session = AcademicSession(auth);
+    addTearDown(avatars.dispose);
+    addTearDown(notifications.dispose);
+    addTearDown(auth.dispose);
+    addTearDown(session.dispose);
+    await tester.pumpAndSettle();
+    session.profile = auth.profile;
+
+    const avatar = NetworkImage(
+      'https://notas.marcosreisdutra.com.br/ricardo/aluno_d.jpg',
+    );
+    final frame = await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(transparentPixel);
+      try {
+        return await codec.getNextFrame();
+      } finally {
+        codec.dispose();
+      }
+    });
+    final cache = PaintingBinding.instance.imageCache;
+    cache.putIfAbsent(
+      avatar,
+      () => OneFrameImageStreamCompleter(
+        SynchronousFuture(ImageInfo(image: frame!.image)),
+      ),
+    );
+    addTearDown(() => cache.evict(avatar));
+
+    Future<void> openProfile({bool enabled = true}) async {
+      await pumpScreen(
+        tester,
+        AcademicSessionScope(
+          session: session,
+          child: ProfileScreen(
+            key: UniqueKey(),
+            demoAvatars: enabled ? avatars : null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final choose = find.text('Escolher avatar da demonstração');
+    ImageProvider? photo() =>
+        tester.widget<StudentIdCard>(find.byType(StudentIdCard)).photo;
+
+    await openProfile();
+    await tapVisible(tester, choose);
+    await tapVisible(tester, find.text('Avatar D'));
+    expect(photo(), avatar);
+    expect(preferences.getString('profile.demoAvatar.student-a'), 'd');
+
+    await pumpScreen(
+      tester,
+      AcademicSessionScope(
+        session: session,
+        child: Material(
+          child: HomeScreen(notifications: notifications, demoAvatars: avatars),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(photo(), avatar);
+    await avatars.save('student-a', null);
+    await tester.pumpAndSettle();
+    expect(photo(), isNull);
+    await avatars.save('student-a', 'd');
+
+    await openProfile();
+    expect(photo(), avatar);
+
+    await tapVisible(tester, choose);
+    await tapVisible(tester, find.text('Avatar C'));
+    expect(find.text('Não foi possível trocar o avatar.'), findsOneWidget);
+    expect(photo(), avatar);
+    expect(preferences.getString('profile.demoAvatar.student-a'), 'd');
+
+    await openProfile(enabled: false);
+    expect(choose, findsNothing);
+    expect(photo(), isNull);
+
+    session.profile = const StudentProfile(
+      uid: 'student-b',
+      name: 'Outro aluno',
+      registration: '202600002',
+      institutionId: 'inst-demo',
+      courseId: 'si',
+      semester: '2026-2',
+      period: 4,
+    );
+    await openProfile();
+    expect(photo(), isNull);
+
+    session.profile = auth.profile;
+    await openProfile();
+    await tapVisible(tester, choose);
+    await tapVisible(tester, find.text('Remover avatar da demonstração'));
+    expect(photo(), isNull);
+    expect(preferences.containsKey('profile.demoAvatar.student-a'), isFalse);
   });
 
   testWidgets('correção de nome ou CPF leva ao suporte', (tester) async {

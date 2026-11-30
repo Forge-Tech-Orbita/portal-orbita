@@ -20,6 +20,10 @@ class StudentIdCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = OrbitaColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final placeholder = Semantics(
+      label: 'Foto de ${student.name} não disponível',
+      child: Icon(Icons.person_outline, color: colors.primary),
+    );
 
     return Card(
       child: Padding(
@@ -53,19 +57,16 @@ class StudentIdCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: colors.primary.withValues(alpha: 0.08),
                     border: Border.all(color: colors.primary, width: 1.5),
-                    image: photo == null
-                        ? null
-                        : DecorationImage(image: photo!, fit: BoxFit.cover),
                   ),
                   child: photo == null
-                      ? Semantics(
-                          label: 'Foto de ${student.name} não cadastrada',
-                          child: Icon(
-                            Icons.person_outline,
-                            color: colors.primary,
+                      ? placeholder
+                      : ClipOval(
+                          child: Image(
+                            image: photo!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => placeholder,
                           ),
-                        )
-                      : null,
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

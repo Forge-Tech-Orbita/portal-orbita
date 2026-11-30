@@ -165,6 +165,8 @@ pendente**.
 | S21 | — | Viabilidade pendente | — | — |
 | S22 | @Eduardo-Barros08 | Implementado — validação pendente | `feature/persistir-dados-de-contato` / PR #40 / `3601301` | Telefone, e-mail pessoal, CEP e endereço opcionais em `students/{uid}`, salvos pela sessão; regras limitam a atualização ao titular e aos quatro campos. Testes Flutter e gates reexecutados em `c6d83fd`: 273 aprovados; suíte do emulador de regras: 10 aprovados. Pendência: conferência no celular na rodada conjunta. |
 
+**Avatar da apresentação — implementado, validação pendente** (`feature/guardar-avatar-da-demonstracao`, commit inicial `723cfed`): build opt-in com `--dart-define=DEMO_AVATARS=true`, quatro opções públicas via HTTPS e escolha local por UID. Após a correção na hospedagem, a imagem C respondeu `200 OK` com `image/jpeg` e CORS liberado. O usuário confirmou no navegador a restauração no Perfil após recarregar e a exibição no Início após o ajuste. Análise, 305 testes Flutter e build Web da apresentação passaram. Falta o aceite em celular. A preferência não sincroniza entre aparelhos. A prova de foto privada da S21 continua separada.
+
 ## Prompt padrão para iniciar qualquer tarefa
 
 ```text

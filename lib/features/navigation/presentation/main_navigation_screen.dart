@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/mock/academic_demo.dart';
 import '../../../core/mock/notifications_mock.dart';
 import '../../../core/models/app_notification.dart';
+import '../../../core/models/demo_avatars.dart';
 import '../../../core/widgets/orbita_bottom_nav.dart';
 import '../../auth/data/academic_session.dart';
 import '../../grades/data/grades_repository.dart';
@@ -21,11 +22,13 @@ class MainNavigationScreen extends StatefulWidget {
     super.key,
     required this.gradesRepository,
     this.now,
+    this.demoAvatars,
   });
 
   final DateTime? now;
 
   final GradesRepository gradesRepository;
+  final DemoAvatars? demoAvatars;
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -70,6 +73,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             HomeScreen(
               nextClass: _nextClass(schedule, now),
               notifications: _notifications,
+              demoAvatars: widget.demoAvatars,
             ),
             ScheduleScreen(
               schedule: schedule,

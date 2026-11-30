@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/institution_catalog.dart';
+import '../../../core/theme/orbita_colors.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/orbit_logo.dart';
 import '../data/academic_session.dart';
@@ -21,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   String _institution = institutions.keys.first;
   late StaffRole? _staffRole = widget.initialStaffRole;
+  var _obscurePassword = true;
 
   Future<void> _login() async {
     final session = AcademicSessionScope.maybeOf(context);
@@ -47,8 +49,12 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _institution = institutions.keys.first;
       _staffRole = role;
+      _obscurePassword = true;
     });
   }
+
+  void _togglePasswordVisibility() =>
+      setState(() => _obscurePassword = !_obscurePassword);
 
   @override
   void dispose() {
@@ -130,6 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           enabled: !busy,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.username],
                           decoration: const InputDecoration(
                             hintText: 'Digite sua matrícula',
                           ),
@@ -152,12 +159,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: TextFormField(
                           controller: _password,
                           enabled: !busy,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           autocorrect: false,
                           enableSuggestions: false,
                           textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
+                          autofillHints: const [AutofillHints.password],
+                          decoration: InputDecoration(
                             hintText: 'Digite sua senha',
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Mostrar senha'
+                                  : 'Ocultar senha',
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: busy
+                                  ? null
+                                  : _togglePasswordVisibility,
+                            ),
                           ),
                           validator: (value) => (value ?? '').isEmpty
                               ? 'Senha obrigatória'
@@ -166,8 +187,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      if (session?.error case final String error)
-                        Text(error, semanticsLabel: 'Erro: $error'),
+                      if (session?.error case final String error) ...[
+                        Text(
+                          error,
+                          semanticsLabel: 'Erro: $error',
+                          style: TextStyle(
+                            color: OrbitaColors.of(context).alert,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       FilledButton.icon(
                         onPressed: busy ? null : _login,
                         icon: const Icon(Icons.arrow_forward),
@@ -180,11 +209,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () => showDialog<void>(
                                 context: context,
-                                builder: (context) => const AlertDialog(
-                                  title: Text('Recuperação de acesso'),
-                                  content: Text(
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Recuperação de acesso'),
+                                  content: const Text(
                                     'Solicite a redefinição ao responsável pelas contas de demonstração.',
                                   ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                      child: const Text('Entendi'),
+                                    ),
+                                  ],
                                 ),
                               ),
                         child: const Text('Esqueci minha senha'),

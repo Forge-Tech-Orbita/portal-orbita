@@ -1,8 +1,6 @@
 import '../../../core/models/learning_material.dart';
 import 'coordination.dart';
 
-const coordinatorName = 'Prof.ª C. Bezerra';
-const coordinatorInitials = 'CB';
 const coordinationCourse = 'Eng. de Software';
 
 /// Indicadores agregados do curso, importados do sistema acadêmico.

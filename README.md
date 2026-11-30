@@ -47,10 +47,11 @@ Solicite à equipe a senha de acesso. As contas e os dados são fictícios, e n�
 - **Aluno:** próxima aula, horário, notificações, disciplinas, financeiro/Pix/boleto, biblioteca/reservas, materiais, mural e suporte. Esses módulos não consultam dados acadêmicos reais. Disciplinas, horário, próxima aula e materiais usam o catálogo demonstrativo correspondente à instituição, ao curso e ao semestre do perfil.
 - **Professor:** início, turmas, materiais, frequência somente leitura e comunicados.
 - **Coordenação:** painel com indicadores, turmas, materiais, eventos e comunicados.
-- **Portal administrativo:** login e verificação em duas etapas simulados, painel, usuários, chamados, permissões e auditoria. Não há autenticação ou autorização administrativa real.
+- **Portal administrativo:** painel, usuários, chamados, permissões e auditoria demonstrativos. O acesso usa Firebase Auth e exige vínculo ativo de administrador. MFA real foi adiado.
 
-Professor e coordenação têm botões de demonstração no login, sem autenticação.
-O portal administrativo separado é acessado em `/#/admin` na Web.
+Professor, coordenação e administrador entram pelas respectivas opções de acesso, com
+instituição, matrícula e senha via Firebase. As rotas exigem vínculo ativo e
+papel correspondente.
 
 Edição de dados pessoais, foto, tema e preferências ficam apenas em memória, sem
 persistência. Os temas disponíveis no Perfil são Vintage (padrão), Básico com cor

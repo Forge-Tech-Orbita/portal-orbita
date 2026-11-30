@@ -1,8 +1,6 @@
 import '../../../core/models/learning_material.dart';
 import 'professor.dart';
 
-const professorName = 'Prof. R. Nakamura';
-const professorInitials = 'RN';
 const professorMeetings = 24;
 const attendanceImportedAt = '19/11/2026 às 08:00';
 

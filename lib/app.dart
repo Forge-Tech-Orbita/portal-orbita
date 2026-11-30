@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/constants/app_routes.dart';
 import 'core/models/app_notification.dart';
+import 'core/models/demo_avatars.dart';
 import 'core/theme/orbita_theme_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/data/academic_session.dart';
@@ -75,6 +76,10 @@ class _MainAppState extends State<MainApp> {
     preferences: widget.preferences,
   );
   late final AppLifecycleListener _lifecycle;
+  late final _demoAvatars =
+      const bool.fromEnvironment('DEMO_AVATARS') && widget.preferences != null
+      ? DemoAvatars(widget.preferences!)
+      : null;
   String? _themeUid;
 
   @override
@@ -105,6 +110,7 @@ class _MainAppState extends State<MainApp> {
     _session.removeListener(_resetUserTheme);
     _lifecycle.dispose();
     _themeController.dispose();
+    _demoAvatars?.dispose();
     _notices.dispose();
     _lock.dispose();
     _session.dispose();
@@ -212,6 +218,7 @@ class _MainAppState extends State<MainApp> {
       AppRoutes.admin => AdminShell(name: _session.staff!.name),
       AppRoutes.main => MainNavigationScreen(
         gradesRepository: _gradesRepository,
+        demoAvatars: _demoAvatars,
       ),
       AppRoutes.financial => const FinancialScreen(),
       AppRoutes.payment => PaymentScreen(
@@ -235,7 +242,7 @@ class _MainAppState extends State<MainApp> {
       AppRoutes.ticketSent when arguments is SupportTicket => TicketSentScreen(
         ticket: arguments,
       ),
-      AppRoutes.profile => ProfileScreen(preferences: widget.preferences),
+      AppRoutes.profile => ProfileScreen(demoAvatars: _demoAvatars),
       AppRoutes.professor => ProfessorShell(name: _session.staff!.name),
       AppRoutes.professorNewMaterial => NewMaterialScreen(
         audienceLabel: 'Para qual turma',
@@ -282,7 +289,10 @@ class _MainAppState extends State<MainApp> {
     if (_session.profile!.courseId == null) {
       return const CourseSelectionScreen();
     }
-    return MainNavigationScreen(gradesRepository: _gradesRepository);
+    return MainNavigationScreen(
+      gradesRepository: _gradesRepository,
+      demoAvatars: _demoAvatars,
+    );
   }
 
   Widget _accessUnavailable(String message, Widget action) {

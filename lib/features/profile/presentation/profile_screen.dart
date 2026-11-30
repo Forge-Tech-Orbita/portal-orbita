@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../../../core/mock/student_mock.dart';
+import '../../../core/models/demo_avatars.dart';
 import '../../auth/data/academic_session.dart';
 import '../../auth/data/biometric_lock.dart';
 import '../../../core/widgets/account_avatar.dart';
@@ -17,8 +17,7 @@ class ProfileScreen extends StatefulWidget {
     super.key,
     this.pickPhoto,
     this.isWeb = kIsWeb,
-    this.preferences,
-    this.showDemoAvatars = const bool.fromEnvironment('DEMO_AVATARS'),
+    this.demoAvatars,
   });
 
   /// Permite substituir o seletor de imagens em testes.
@@ -26,37 +25,21 @@ class ProfileScreen extends StatefulWidget {
 
   /// Biometria só pode ser ativada nos apps Android/iOS.
   final bool isWeb;
-  final SharedPreferences? preferences;
-  final bool showDemoAvatars;
+  final DemoAvatars? demoAvatars;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const _demoAvatars = {
-    'a': NetworkImage(
-      'https://notas.marcosreisdutra.com.br/ricardo/aluno_a.jpg',
-    ),
-    'b': NetworkImage(
-      'https://notas.marcosreisdutra.com.br/ricardo/aluno_b.jpg',
-    ),
-    'c': NetworkImage(
-      'https://notas.marcosreisdutra.com.br/ricardo/aluno_c.jpg',
-    ),
-    'd': NetworkImage(
-      'https://notas.marcosreisdutra.com.br/ricardo/aluno_d.jpg',
-    ),
-  };
-
   var _pushNotifications = true;
   // shortcut: a foto fica só no estado da tela, sem persistência.
   PersonalData? _localData;
   String? _dataUid;
-  String? _demoAvatar;
   bool _changingAvatar = false;
 
   PersonalData get _data => _localData!;
+  String? get _demoAvatar => widget.demoAvatars?.selected(_dataUid);
 
   @override
   void didChangeDependencies() {
@@ -64,9 +47,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profile = AcademicSessionScope.maybeOf(context)?.profile;
     if (_localData == null || _dataUid != profile?.uid) {
       _dataUid = profile?.uid;
-      _demoAvatar = widget.showDemoAvatars && profile != null
-          ? widget.preferences?.getString('profile.demoAvatar.${profile.uid}')
-          : null;
       final student = profile?.student ?? demoStudent;
       _localData = (
         phone: student.phone,
@@ -87,7 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              for (final id in _demoAvatars.keys)
+              for (final id in DemoAvatars.options.keys)
                 ListTile(
                   title: Text('Avatar ${id.toUpperCase()}'),
                   selected: id == _demoAvatar && _data.photo == null,
@@ -104,7 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (!mounted || _dataUid != uid || choice == null) return;
 
-      final image = _demoAvatars[choice];
+      final image = DemoAvatars.options[choice];
       if (image != null) {
         var loaded = true;
         await precacheImage(
@@ -116,15 +96,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       if (!mounted || _dataUid != uid) return;
 
-      final preferences = widget.preferences!;
-      final key = 'profile.demoAvatar.$uid';
-      final saved = image == null
-          ? await preferences.remove(key)
-          : await preferences.setString(key, choice);
+      final saved = await widget.demoAvatars!.save(
+        uid,
+        image == null ? null : choice,
+      );
       if (!saved) throw StateError('Preferência não gravada');
       if (!mounted || _dataUid != uid) return;
       setState(() {
-        _demoAvatar = image == null ? null : choice;
         if (image != null) {
           _localData = (
             phone: _data.phone,
@@ -209,11 +187,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               StudentIdCard(
                 student: student,
                 compact: true,
-                photo: _data.photo ?? _demoAvatars[_demoAvatar],
+                photo: _data.photo ?? DemoAvatars.options[_demoAvatar],
               ),
-              if (widget.showDemoAvatars &&
-                  widget.preferences != null &&
-                  profile != null)
+              if (widget.demoAvatars != null && profile != null)
                 OutlinedButton.icon(
                   onPressed: _changingAvatar
                       ? null

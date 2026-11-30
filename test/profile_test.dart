@@ -6,10 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:portal_orbita/core/mock/student_mock.dart';
+import 'package:portal_orbita/core/models/app_notification.dart';
+import 'package:portal_orbita/core/models/demo_avatars.dart';
 import 'package:portal_orbita/core/models/student_profile.dart';
 import 'package:portal_orbita/core/widgets/student_id_card.dart';
 import 'package:portal_orbita/features/auth/data/academic_session.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
+import 'package:portal_orbita/features/home/presentation/home_screen.dart';
 import 'package:portal_orbita/features/navigation/presentation/main_navigation_screen.dart';
 import 'package:portal_orbita/features/profile/presentation/edit_profile_screen.dart';
 import 'package:portal_orbita/features/profile/presentation/profile_screen.dart';
@@ -304,8 +307,12 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
+    final avatars = DemoAvatars(preferences);
+    final notifications = ValueNotifier<List<AppNotification>>([]);
     final auth = FakeAuthRepository();
     final session = AcademicSession(auth);
+    addTearDown(avatars.dispose);
+    addTearDown(notifications.dispose);
     addTearDown(auth.dispose);
     addTearDown(session.dispose);
     await tester.pumpAndSettle();
@@ -338,8 +345,7 @@ void main() {
           session: session,
           child: ProfileScreen(
             key: UniqueKey(),
-            preferences: preferences,
-            showDemoAvatars: enabled,
+            demoAvatars: enabled ? avatars : null,
           ),
         ),
       );
@@ -355,6 +361,22 @@ void main() {
     await tapVisible(tester, find.text('Avatar D'));
     expect(photo(), avatar);
     expect(preferences.getString('profile.demoAvatar.student-a'), 'd');
+
+    await pumpScreen(
+      tester,
+      AcademicSessionScope(
+        session: session,
+        child: Material(
+          child: HomeScreen(notifications: notifications, demoAvatars: avatars),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(photo(), avatar);
+    await avatars.save('student-a', null);
+    await tester.pumpAndSettle();
+    expect(photo(), isNull);
+    await avatars.save('student-a', 'd');
 
     await openProfile();
     expect(photo(), avatar);

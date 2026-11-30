@@ -6,7 +6,7 @@ import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/status_tag.dart';
 import '../data/admin.dart';
 import '../data/admin_mock.dart';
-import 'admin_login_screen.dart';
+import 'admin_button_style.dart';
 
 typedef RoleRequest = ({String account, String role, String validUntil});
 
@@ -61,9 +61,7 @@ class _AdminPermissionsScreenState extends State<AdminPermissionsScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Pedido enviado para aprovação de outro superadmin.'),
-        ),
+        const SnackBar(content: Text('Pedido de aprovação simulado.')),
       );
   }
 

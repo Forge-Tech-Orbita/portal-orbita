@@ -1,7 +1,5 @@
 import 'admin.dart';
 
-const adminName = 'Ana Ribeiro';
-const adminRole = 'Superadministradora';
 const adminEmail = 'adm.ana@orbita.edu';
 
 /// Indicadores do portal, lidos do monitoramento.

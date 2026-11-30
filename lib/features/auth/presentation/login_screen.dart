@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/institution_catalog.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/orbit_logo.dart';
 import '../data/academic_session.dart';
+import '../data/staff_profile.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialStaffRole});
+
+  final StaffRole? initialStaffRole;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -18,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _registration = TextEditingController();
   final _password = TextEditingController();
   String _institution = institutions.keys.first;
+  late StaffRole? _staffRole = widget.initialStaffRole;
 
   Future<void> _login() async {
     final session = AcademicSessionScope.maybeOf(context);
@@ -29,7 +32,22 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
     final password = _password.text;
     _password.clear();
-    await session.signIn(_institution, _registration.text.trim(), password);
+    await session.signIn(
+      _institution,
+      _registration.text.trim(),
+      password,
+      staffRole: _staffRole,
+    );
+  }
+
+  void _switchAccess(StaffRole? role) {
+    _formKey.currentState!.reset();
+    _registration.clear();
+    _password.clear();
+    setState(() {
+      _institution = institutions.keys.first;
+      _staffRole = role;
+    });
   }
 
   @override
@@ -59,7 +77,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 32),
                       const OrbitLogo(),
                       const SizedBox(height: 28),
-                      const Text('Acesso do aluno · Firebase'),
+                      Text(switch (_staffRole) {
+                        StaffRole.professor => 'Acesso do professor · Firebase',
+                        StaffRole.coordination =>
+                          'Acesso da coordenação · Firebase',
+                        StaffRole.admin => 'Acesso administrativo · Firebase',
+                        null => 'Acesso do aluno · Firebase',
+                      }),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
                         initialValue: _institution,
@@ -145,20 +169,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                         child: const Text('Esqueci minha senha'),
                       ),
-                      const Divider(),
-                      const Text(
-                        'Protótipos demonstrativos · sem autenticação',
-                      ),
-                      for (final entry in const [
-                        ('Professor', AppRoutes.professor),
-                        ('Coordenação', AppRoutes.coordination),
-                      ])
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => Navigator.of(context).pushNamed(entry.$2),
-                          child: Text('Demonstração: ${entry.$1}'),
-                        ),
                       if (session?.error != null)
                         TextButton(
                           onPressed: busy ? null : session?.signOut,
@@ -166,6 +176,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             'Encerrar sessão e tentar novamente',
                           ),
                         ),
+                      for (final (role, label) in const [
+                        (null, 'Voltar ao acesso do aluno'),
+                        (StaffRole.professor, 'Acesso do professor'),
+                        (StaffRole.coordination, 'Acesso da coordenação'),
+                        (StaffRole.admin, 'Acesso administrativo'),
+                      ])
+                        if (_staffRole != role)
+                          TextButton(
+                            onPressed: busy || (session?.hasAccount ?? false)
+                                ? null
+                                : () => _switchAccess(role),
+                            child: Text(label),
+                          ),
                     ],
                   ),
                 ),

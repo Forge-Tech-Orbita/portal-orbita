@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 import 'package:portal_orbita/core/widgets/material_tile.dart';
 import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 import 'package:portal_orbita/features/coordination/data/coordination.dart';
@@ -11,7 +12,7 @@ import 'package:portal_orbita/features/materials/presentation/new_material_scree
 import 'helpers.dart';
 
 Future<void> openCoordination(WidgetTester tester) =>
-    loginAs(tester, 'C2015007');
+    pumpTestApp(tester, repository: staffRepository(StaffRole.coordination));
 
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(
@@ -24,6 +25,35 @@ Future<void> openTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('login da coordenação exige o papel e encerra a sessão', (
+    tester,
+  ) async {
+    final auth = staffRepository(StaffRole.coordination)..account = null;
+    await pumpTestApp(tester, repository: auth);
+    await tapVisible(tester, find.text('Acesso da coordenação'));
+    expect(find.text('Acesso da coordenação · Firebase'), findsOneWidget);
+
+    Future<void> submit(String registration) async {
+      await tester.enterText(find.byType(TextFormField).first, registration);
+      await tester.enterText(find.byType(TextFormField).last, 'test-only');
+      await tapVisible(tester, find.text('ENTRAR NO PORTAL'));
+    }
+
+    await submit(auth.profile.registration);
+    expect(find.byType(CoordinationShell), findsNothing);
+    expect(
+      find.textContaining('Não foi possível carregar o perfil'),
+      findsOneWidget,
+    );
+    await tapVisible(tester, find.text('Encerrar sessão e tentar novamente'));
+    await tapVisible(tester, find.text('Acesso da coordenação'));
+    await submit('700000001');
+    expect(find.byType(CoordinationShell), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Encerrar sessão'));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(auth.account, isNull);
+  });
+
   test('turma em risco tem média abaixo de 7 ou frequência abaixo de 85%', () {
     expect(courseClasses.where((c) => c.atRisk).map((c) => c.code), [
       'ESW-298-N',
@@ -45,7 +75,8 @@ void main() {
     await openCoordination(tester);
 
     expect(find.byType(CoordinationShell), findsOneWidget);
-    expect(find.text(coordinatorName), findsOneWidget);
+    expect(find.text('Funcionário de teste'), findsOneWidget);
+    expect(find.textContaining('participantes demonstrativos'), findsOneWidget);
     for (final text in ['24', '7,9', '89%', 'Alunos em risco']) {
       expect(find.text(text), findsOneWidget);
     }

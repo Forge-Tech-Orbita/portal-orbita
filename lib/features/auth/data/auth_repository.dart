@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../../../core/models/student_profile.dart';
 import '../../../core/constants/institution_catalog.dart';
+import 'staff_profile.dart';
 
 typedef AuthAccount = ({String uid, String email});
 
@@ -15,7 +16,8 @@ abstract class AuthRepository {
     String password,
   );
   Future<void> signOut();
-  Future<StudentProfile> loadProfile(AuthAccount account);
+  Future<StudentProfile?> loadProfile(AuthAccount account);
+  Future<StaffProfile> loadStaff(AuthAccount account);
   Future<Set<String>> loadActiveCourseIds(String institutionId);
   Future<void> chooseCourse(String uid, String courseId);
   Future<void> saveContact(
@@ -58,12 +60,31 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<void> signOut() => _auth.signOut();
 
   @override
-  Future<StudentProfile> loadProfile(AuthAccount account) async {
+  Future<StaffProfile> loadStaff(AuthAccount account) async {
     final snapshot = await _store
-        .doc('students/${account.uid}')
+        .doc('staff/${account.uid}')
         .get(const GetOptions(source: Source.server));
     final data = snapshot.data();
-    if (data == null) throw const FormatException('Perfil não provisionado.');
+    if (data == null || snapshot.metadata.hasPendingWrites) {
+      throw const FormatException('Vínculo de funcionário não confirmado.');
+    }
+    return StaffProfile.fromMap(account.email, data);
+  }
+
+  @override
+  Future<StudentProfile?> loadProfile(AuthAccount account) async {
+    final DocumentSnapshot<Map<String, dynamic>> snapshot;
+    try {
+      snapshot = await _store
+          .doc('students/${account.uid}')
+          .get(const GetOptions(source: Source.server));
+    } on FirebaseException catch (error) {
+      // A regra de aluno também nega a leitura quando o documento não existe.
+      if (error.code == 'permission-denied') return null;
+      rethrow;
+    }
+    final data = snapshot.data();
+    if (data == null) return null;
     final profile = StudentProfile.fromMap(account.uid, data);
     if (technicalEmail(profile.institutionId, profile.registration) !=
         account.email) {

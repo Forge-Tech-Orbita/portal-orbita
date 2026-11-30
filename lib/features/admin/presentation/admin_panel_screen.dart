@@ -10,6 +10,7 @@ import '../data/admin_mock.dart';
 class AdminPanelScreen extends StatelessWidget {
   const AdminPanelScreen({
     super.key,
+    required this.name,
     required this.openTickets,
     required this.urgentTickets,
     required this.pendingRequests,
@@ -19,6 +20,7 @@ class AdminPanelScreen extends StatelessWidget {
     required this.onOpenTickets,
   });
 
+  final String name;
   final int openTickets;
   final int urgentTickets;
   final int pendingRequests;
@@ -37,7 +39,7 @@ class AdminPanelScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('$adminName · $adminRole', style: textTheme.bodySmall),
+          Text(name, style: textTheme.bodySmall),
           const SizedBox(height: 10),
           Row(
             spacing: 8,
@@ -121,6 +123,14 @@ class AdminPanelScreen extends StatelessWidget {
               tone: urgentTickets == 0 ? TagTone.success : TagTone.danger,
             ),
             onTap: onOpenTickets,
+          ),
+          const SizedBox(height: 16),
+          const InfoCard(
+            icon: Icons.phonelink_lock_outlined,
+            title: 'Verificação em duas etapas · Demonstração',
+            subtitle:
+                'Com o MFA habilitado, um código de 6 dígitos do app autenticador '
+                'seria solicitado após a senha. O segundo fator ainda não está ativo.',
           ),
         ],
       ),

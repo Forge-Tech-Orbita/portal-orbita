@@ -10,11 +10,13 @@ import '../data/coordination_mock.dart';
 class CoordinationPanelScreen extends StatelessWidget {
   const CoordinationPanelScreen({
     super.key,
+    required this.name,
     required this.onPublishEvent,
     required this.onPostMaterial,
     required this.onOpenRiskClasses,
   });
 
+  final String name;
   final VoidCallback onPublishEvent;
   final VoidCallback onPostMaterial;
   final VoidCallback onOpenRiskClasses;
@@ -39,13 +41,18 @@ class CoordinationPanelScreen extends StatelessWidget {
                       'Coordenação · $coordinationCourse',
                       style: textTheme.bodySmall,
                     ),
-                    Text(coordinatorName, style: textTheme.titleLarge),
+                    Text(name, style: textTheme.titleLarge),
                   ],
                 ),
               ),
-              const AccountAvatar(
-                initials: coordinatorInitials,
-                name: coordinatorName,
+              AccountAvatar(
+                initials: name
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .take(2)
+                    .map((part) => part.characters.first.toUpperCase())
+                    .join(),
+                name: name,
                 role: 'Coordenação',
               ),
               IconButton(
@@ -56,6 +63,7 @@ class CoordinationPanelScreen extends StatelessWidget {
               ),
             ],
           ),
+          const Text('Turmas, indicadores e participantes demonstrativos'),
           const SizedBox(height: 12),
           Row(
             spacing: 8,

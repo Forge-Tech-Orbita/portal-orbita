@@ -144,7 +144,7 @@ class AuditEntry {
 
 final _adminEmail = RegExp(r'^adm\.[a-z][a-z0-9.]*@orbita\.edu$');
 
-/// Só contas administrativas (adm.nome@orbita.edu) entram no portal admin.
+/// Valida o e-mail da conta fictícia no formulário de permissões.
 String? validateAdminEmail(String? value) {
   final email = (value ?? '').trim().toLowerCase();
   if (email.isEmpty) return 'Informe o e-mail administrativo.';
@@ -152,11 +152,6 @@ String? validateAdminEmail(String? value) {
       ? null
       : 'Use uma conta administrativa (adm.nome@orbita.edu).';
 }
-
-String? validateMfaCode(String? value) =>
-    RegExp(r'^\d{6}$').hasMatch(value ?? '')
-    ? null
-    : 'Digite os 6 dígitos do autenticador.';
 
 String? validateValidity(String? value, DateTime today) {
   final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$')

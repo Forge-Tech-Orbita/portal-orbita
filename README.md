@@ -47,9 +47,9 @@ Solicite à equipe a senha de acesso. As contas e os dados são fictícios, e n�
 - **Aluno:** próxima aula, horário, notificações, disciplinas, financeiro/Pix/boleto, biblioteca/reservas, materiais, mural e suporte. Esses módulos não consultam dados acadêmicos reais. Disciplinas, horário, próxima aula e materiais usam o catálogo demonstrativo correspondente à instituição, ao curso e ao semestre do perfil.
 - **Professor:** início, turmas, materiais, frequência somente leitura e comunicados.
 - **Coordenação:** painel com indicadores, turmas, materiais, eventos e comunicados.
-- **Portal administrativo:** protótipo de painel, usuários, chamados, permissões e auditoria. O acesso administrativo fica indisponível até a implementação do login real e da decisão de MFA (S14).
+- **Portal administrativo:** painel, usuários, chamados, permissões e auditoria demonstrativos. O acesso usa Firebase Auth e exige vínculo ativo de administrador. MFA real foi adiado.
 
-Professor e coordenação entram pelas respectivas opções de acesso, com
+Professor, coordenação e administrador entram pelas respectivas opções de acesso, com
 instituição, matrícula e senha via Firebase. As rotas exigem vínculo ativo e
 papel correspondente.
 

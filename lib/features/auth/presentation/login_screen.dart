@@ -7,7 +7,9 @@ import '../data/academic_session.dart';
 import '../data/staff_profile.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialStaffRole});
+
+  final StaffRole? initialStaffRole;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -18,7 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _registration = TextEditingController();
   final _password = TextEditingController();
   String _institution = institutions.keys.first;
-  StaffRole? _staffRole;
+  late StaffRole? _staffRole = widget.initialStaffRole;
 
   Future<void> _login() async {
     final session = AcademicSessionScope.maybeOf(context);
@@ -79,7 +81,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         StaffRole.professor => 'Acesso do professor · Firebase',
                         StaffRole.coordination =>
                           'Acesso da coordenação · Firebase',
-                        _ => 'Acesso do aluno · Firebase',
+                        StaffRole.admin => 'Acesso administrativo · Firebase',
+                        null => 'Acesso do aluno · Firebase',
                       }),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
@@ -177,6 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         (null, 'Voltar ao acesso do aluno'),
                         (StaffRole.professor, 'Acesso do professor'),
                         (StaffRole.coordination, 'Acesso da coordenação'),
+                        (StaffRole.admin, 'Acesso administrativo'),
                       ])
                         if (_staffRole != role)
                           TextButton(

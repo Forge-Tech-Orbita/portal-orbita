@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal_orbita/app.dart';
-import 'package:portal_orbita/core/constants/app_routes.dart';
 import 'package:portal_orbita/core/constants/institution_catalog.dart';
 import 'package:portal_orbita/core/theme/orbita_theme.dart';
 import 'package:portal_orbita/core/models/student_profile.dart';
-import 'package:portal_orbita/features/admin/presentation/admin_login_screen.dart';
-import 'package:portal_orbita/features/admin/presentation/admin_mfa_screen.dart';
-import 'package:portal_orbita/features/admin/presentation/admin_shell.dart';
 import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 
 import 'fake_auth_repository.dart';
@@ -92,31 +88,6 @@ FakeAuthRepository staffRepository(StaffRole role) {
       role: role,
       institutionId: 'inst-demo',
     );
-}
-
-/// Exercita o protótipo isolado, sem reativar suas rotas no MainApp.
-Future<void> openAdminRoute(WidgetTester tester, String route) async {
-  await tester.pumpWidget(const SizedBox());
-  Route<void> buildRoute(RouteSettings settings) => MaterialPageRoute<void>(
-    settings: settings,
-    builder: (_) => switch (settings.name) {
-      AppRoutes.adminLogin => const AdminLoginScreen(),
-      AppRoutes.adminMfa => const AdminMfaScreen(),
-      AppRoutes.admin => const AdminShell(),
-      _ => throw StateError('Rota administrativa inválida: ${settings.name}'),
-    },
-  );
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: OrbitaTheme.data,
-      initialRoute: route,
-      onGenerateRoute: buildRoute,
-      onGenerateInitialRoutes: (route) => [
-        buildRoute(RouteSettings(name: route)),
-      ],
-    ),
-  );
-  await tester.pumpAndSettle();
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {

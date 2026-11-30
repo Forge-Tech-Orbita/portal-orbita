@@ -28,7 +28,7 @@ e à próxima aula da Home.
 | D04 | Aprovar cálculo, arredondamento e tratamento de etapa incompleta | S03 | Pendente |
 | D05 | Fechar origem e entrega inicial de notificações e como impedir que uma excluída reapareça; definir consulta do badge | S05 | Pendente |
 | D06 | Aprovar identidade dos funcionários, fonte de papéis/vínculos, resolução de sessão, rotas e separação da demo | S11–S14 | Definida: matrícula e senha via Firebase Auth, vínculo protegido `staff/{uid}`, um papel e uma instituição por conta; atalhos sem autenticação removidos |
-| D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | Pendente |
+| D07 | Decidir MFA administrativo real, provedor, custo e recuperação | S14 | MFA real adiado com aprovação; login Firebase com vínculo ativo libera somente o painel demonstrativo |
 | D08 | Aprovar fonte dos eventos, fuso, público e política de confirmação/cancelamento | S15–S17 | Pendente |
 | D09 | Aprovar formato/plataformas do boletim e escopo da agenda | S18–S19 | Pendente por sessão |
 | D10 | Aprovar dependência, política de bloqueio e aparelhos físicos para testes | S20 | Pendente |
@@ -155,7 +155,7 @@ pendente**.
 | S11 | — | Implementado — validação pendente | `feature/criar-fundacao-de-sessao` | Vínculo protegido, proteção de rotas e revalidação ao retomar. Análise sem diagnósticos, 289 testes Flutter, 11 testes Auth/Firestore e build Web local aprovados. Falta aceite integrado em celular e provisionamento/publicação autorizados; admin bloqueado até S14. |
 | S12 | @ricardopmartins | Implementado — validação pendente | [PR #50](https://github.com/Forge-Tech-Orbita/portal-orbita/pull/50) / `3802ee5` | Formulário Firebase e nome do vínculo; módulos demonstrativos. Análise sem diagnósticos, 290 testes Flutter e build Web aprovados. Conta provisionada e login real confirmado no notebook; reload, logout no navegador e aceite em celular pendentes. |
 | S13 | @ricardopmartins | Implementado — validação pendente | `feature/conectar-login-da-coordenacao` / `9deaa7d` | Login Firebase e nome do vínculo; turmas, indicadores e participantes demonstrativos. S02 conserva o escopo. Análise sem diagnósticos, 291 testes Flutter e build Web aprovados. Conta provisionada; responsável confirmou login, restauração ao recarregar e retorno ao login após sair e recarregar no notebook. Aceite em celular pendente. |
-| S14 | — | Depende de S11 e D07 | — | — |
+| S14 | @ricardopmartins | Implementado — validação pendente | `feature/conectar-login-administrativo` | Login Firebase e vínculo admin ativo para painel demonstrativo. O MFA fica como explicação visual, sem desafio ativo. Análise sem diagnósticos, 285 testes Flutter e build Web aprovados. Conta provisionada; responsável confirmou login, restauração ao recarregar e retorno ao login após sair e recarregar no notebook. Aceite em celular pendente. |
 | S15 | — | Planejada | — | — |
 | S16 | — | Depende de S15 | — | — |
 | S17 | — | Depende de S13 e S16 | — | — |

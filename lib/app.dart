@@ -235,7 +235,7 @@ class _MainAppState extends State<MainApp> {
       AppRoutes.ticketSent when arguments is SupportTicket => TicketSentScreen(
         ticket: arguments,
       ),
-      AppRoutes.profile => const ProfileScreen(),
+      AppRoutes.profile => ProfileScreen(preferences: widget.preferences),
       AppRoutes.professor => ProfessorShell(name: _session.staff!.name),
       AppRoutes.professorNewMaterial => NewMaterialScreen(
         audienceLabel: 'Para qual turma',

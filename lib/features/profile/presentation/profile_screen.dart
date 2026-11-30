@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../../../core/mock/student_mock.dart';
@@ -12,23 +13,48 @@ import 'edit_profile_screen.dart';
 import 'widgets/theme_selector.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.pickPhoto, this.isWeb = kIsWeb});
+  const ProfileScreen({
+    super.key,
+    this.pickPhoto,
+    this.isWeb = kIsWeb,
+    this.preferences,
+    this.showDemoAvatars = const bool.fromEnvironment('DEMO_AVATARS'),
+  });
 
   /// Permite substituir o seletor de imagens em testes.
   final PickProfilePhoto? pickPhoto;
 
   /// Biometria só pode ser ativada nos apps Android/iOS.
   final bool isWeb;
+  final SharedPreferences? preferences;
+  final bool showDemoAvatars;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  static const _demoAvatars = {
+    'a': NetworkImage(
+      'https://notas.marcosreisdutra.com.br/ricardo/aluno_a.jpg',
+    ),
+    'b': NetworkImage(
+      'https://notas.marcosreisdutra.com.br/ricardo/aluno_b.jpg',
+    ),
+    'c': NetworkImage(
+      'https://notas.marcosreisdutra.com.br/ricardo/aluno_c.jpg',
+    ),
+    'd': NetworkImage(
+      'https://notas.marcosreisdutra.com.br/ricardo/aluno_d.jpg',
+    ),
+  };
+
   var _pushNotifications = true;
   // shortcut: a foto fica só no estado da tela, sem persistência.
   PersonalData? _localData;
   String? _dataUid;
+  String? _demoAvatar;
+  bool _changingAvatar = false;
 
   PersonalData get _data => _localData!;
 
@@ -38,6 +64,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profile = AcademicSessionScope.maybeOf(context)?.profile;
     if (_localData == null || _dataUid != profile?.uid) {
       _dataUid = profile?.uid;
+      _demoAvatar = widget.showDemoAvatars && profile != null
+          ? widget.preferences?.getString('profile.demoAvatar.${profile.uid}')
+          : null;
       final student = profile?.student ?? demoStudent;
       _localData = (
         phone: student.phone,
@@ -46,6 +75,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
         address: student.address,
         photo: null,
       );
+    }
+  }
+
+  Future<void> _chooseDemoAvatar(String uid) async {
+    setState(() => _changingAvatar = true);
+    try {
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final id in _demoAvatars.keys)
+                ListTile(
+                  title: Text('Avatar ${id.toUpperCase()}'),
+                  selected: id == _demoAvatar && _data.photo == null,
+                  onTap: () => Navigator.pop(sheetContext, id),
+                ),
+              if (_demoAvatar != null)
+                ListTile(
+                  title: const Text('Remover avatar da demonstração'),
+                  onTap: () => Navigator.pop(sheetContext, ''),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || _dataUid != uid || choice == null) return;
+
+      final image = _demoAvatars[choice];
+      if (image != null) {
+        var loaded = true;
+        await precacheImage(
+          image,
+          context,
+          onError: (_, _) => loaded = false,
+        ).timeout(const Duration(seconds: 10));
+        if (!loaded) throw StateError('Avatar indisponível');
+      }
+      if (!mounted || _dataUid != uid) return;
+
+      final preferences = widget.preferences!;
+      final key = 'profile.demoAvatar.$uid';
+      final saved = image == null
+          ? await preferences.remove(key)
+          : await preferences.setString(key, choice);
+      if (!saved) throw StateError('Preferência não gravada');
+      if (!mounted || _dataUid != uid) return;
+      setState(() {
+        _demoAvatar = image == null ? null : choice;
+        if (image != null) {
+          _localData = (
+            phone: _data.phone,
+            personalEmail: _data.personalEmail,
+            postalCode: _data.postalCode,
+            address: _data.address,
+            photo: null,
+          );
+        }
+      });
+    } catch (_) {
+      if (!mounted || _dataUid != uid) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível trocar o avatar.')),
+      );
+    } finally {
+      if (mounted) setState(() => _changingAvatar = false);
     }
   }
 
@@ -113,8 +209,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
               StudentIdCard(
                 student: student,
                 compact: true,
-                photo: _data.photo,
+                photo: _data.photo ?? _demoAvatars[_demoAvatar],
               ),
+              if (widget.showDemoAvatars &&
+                  widget.preferences != null &&
+                  profile != null)
+                OutlinedButton.icon(
+                  onPressed: _changingAvatar
+                      ? null
+                      : () => _chooseDemoAvatar(profile.uid),
+                  icon: const Icon(Icons.image_outlined),
+                  label: Text(
+                    _changingAvatar
+                        ? 'Aguarde…'
+                        : 'Escolher avatar da demonstração',
+                  ),
+                ),
               const SizedBox(height: 10),
               Card(
                 child: Padding(
@@ -169,7 +279,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
               OutlinedButton.icon(
-                onPressed: _edit,
+                onPressed: _changingAvatar ? null : _edit,
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: const Text('Editar dados pessoais'),
               ),

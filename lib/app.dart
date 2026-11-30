@@ -8,6 +8,7 @@ import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/data/academic_session.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/data/staff_profile.dart';
+import 'features/admin/presentation/admin_shell.dart';
 import 'features/grades/data/grades_repository.dart';
 import 'features/profile/presentation/course_selection_screen.dart';
 import 'features/coordination/data/coordination_mock.dart';
@@ -116,7 +117,7 @@ class _MainAppState extends State<MainApp> {
     return switch (_session.staff?.role) {
       StaffRole.professor => AppRoutes.professor,
       StaffRole.coordination => AppRoutes.coordination,
-      StaffRole.admin => AppRoutes.login,
+      StaffRole.admin => AppRoutes.admin,
       null =>
         _session.profile?.courseId != null ? AppRoutes.main : AppRoutes.login,
     };
@@ -129,15 +130,12 @@ class _MainAppState extends State<MainApp> {
       AppRoutes.professorNewMaterial => StaffRole.professor,
       AppRoutes.coordination ||
       AppRoutes.coordinationNewMaterial => StaffRole.coordination,
-      AppRoutes.adminLogin ||
-      AppRoutes.adminMfa ||
       AppRoutes.admin => StaffRole.admin,
       _ => null,
     };
-    if (requiredRole != null &&
-        (_session.loading ||
-            requiredRole == StaffRole.admin ||
-            _session.staff?.role != requiredRole)) {
+    if (settings.name == AppRoutes.adminMfa ||
+        (requiredRole != null &&
+            (_session.loading || _session.staff?.role != requiredRole))) {
       return MaterialPageRoute<void>(
         settings: settings,
         builder: (context) => _session.loading
@@ -178,6 +176,8 @@ class _MainAppState extends State<MainApp> {
     }
     final screen = switch (settings.name) {
       AppRoutes.login => _entry(),
+      AppRoutes.adminLogin => _entry(initialStaffRole: StaffRole.admin),
+      AppRoutes.admin => AdminShell(name: _session.staff!.name),
       AppRoutes.main => MainNavigationScreen(
         gradesRepository: _gradesRepository,
       ),
@@ -230,7 +230,7 @@ class _MainAppState extends State<MainApp> {
     return MaterialPageRoute<void>(settings: settings, builder: (_) => screen);
   }
 
-  Widget _entry() {
+  Widget _entry({StaffRole? initialStaffRole}) {
     if (_session.loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -240,17 +240,13 @@ class _MainAppState extends State<MainApp> {
       case StaffRole.coordination:
         return CoordinationShell(name: _session.staff!.name);
       case StaffRole.admin:
-        return _accessUnavailable(
-          'O acesso administrativo ainda não está disponível.',
-          TextButton(
-            onPressed: _session.signOut,
-            child: const Text('Encerrar sessão'),
-          ),
-        );
+        return AdminShell(name: _session.staff!.name);
       case null:
         break;
     }
-    if (_session.profile == null) return const LoginScreen();
+    if (_session.profile == null) {
+      return LoginScreen(initialStaffRole: initialStaffRole);
+    }
     if (_session.profile!.courseId == null) {
       return const CourseSelectionScreen();
     }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_routes.dart';
 import '../../../core/theme/orbita_colors.dart';
 import '../../../core/widgets/account_avatar.dart';
 import '../../../core/widgets/orbita_bottom_nav.dart';
@@ -35,7 +34,9 @@ String _now() {
 }
 
 class AdminShell extends StatefulWidget {
-  const AdminShell({super.key});
+  const AdminShell({super.key, required this.name});
+
+  final String name;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -55,7 +56,7 @@ class _AdminShellState extends State<AdminShell> {
       0,
       AuditEntry(
         title: title,
-        actor: 'adm.ana',
+        actor: widget.name,
         time: _now(),
         result: result,
         critical: critical,
@@ -75,7 +76,7 @@ class _AdminShellState extends State<AdminShell> {
         AuditResult.success,
       );
     });
-    _message(blocked ? 'Conta desbloqueada.' : 'Conta bloqueada.');
+    _message(blocked ? 'Desbloqueio simulado.' : 'Bloqueio simulado.');
   }
 
   void _invite(Invite invite) {
@@ -84,14 +85,14 @@ class _AdminShellState extends State<AdminShell> {
         AdminAccount(
           id: 'invite-${invite.email}',
           name: invite.email,
-          detail: '${invite.role} (convite) · enviado hoje',
+          detail: '${invite.role} · convite simulado',
           group: AccountGroup.academic,
           status: AccountStatus.pending,
         ),
       );
-      _log('Convite enviado · ${invite.role}', AuditResult.success);
+      _log('Convite simulado · ${invite.role}', AuditResult.success);
     });
-    _message('Convite enviado para ${invite.email}.');
+    _message('Convite simulado para ${invite.email}.');
   }
 
   void _advance(AdminTicket ticket) {
@@ -102,13 +103,13 @@ class _AdminShellState extends State<AdminShell> {
       _tickets[index] = ticket.copyWith(status: next);
       _log('Chamado ${ticket.id} · ${next.label}', AuditResult.success);
     });
-    _message('${ticket.id} agora está ${next.label.toLowerCase()}.');
+    _message('Simulação: ${ticket.id} agora está ${next.label.toLowerCase()}.');
   }
 
   void _forward(AdminTicket ticket, String team) {
     final index = _tickets.indexWhere((item) => item.id == ticket.id);
     setState(() => _tickets[index] = ticket.copyWith(team: team));
-    _message('${ticket.id} encaminhado para $team.');
+    _message('Simulação: ${ticket.id} encaminhado para $team.');
   }
 
   void _requestRole(RoleRequest request) {
@@ -139,6 +140,7 @@ class _AdminShellState extends State<AdminShell> {
               index: _index,
               children: [
                 AdminPanelScreen(
+                  name: widget.name,
                   openTickets: openTickets.length,
                   urgentTickets: openTickets
                       .where((t) => t.priority == TicketPriority.urgent)
@@ -223,7 +225,7 @@ class _AdminHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ÓRBITA ADMIN · PORTAL SEPARADO',
+                      'ÓRBITA ADMIN · DEMONSTRAÇÃO',
                       style: textTheme.labelSmall?.copyWith(
                         color: colors.warning,
                         letterSpacing: 0.6,
@@ -244,7 +246,7 @@ class _AdminHeader extends StatelessWidget {
               IconButton(
                 tooltip: 'Sair do portal administrativo',
                 color: colors.surface,
-                onPressed: () => signOut(context, route: AppRoutes.adminLogin),
+                onPressed: () => signOut(context),
                 icon: const Icon(Icons.logout),
               ),
             ],

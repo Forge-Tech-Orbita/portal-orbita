@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:portal_orbita/core/constants/app_routes.dart';
 import 'package:portal_orbita/features/admin/data/admin.dart';
-import 'package:portal_orbita/features/admin/presentation/admin_login_screen.dart';
 import 'package:portal_orbita/features/admin/presentation/admin_permissions_screen.dart';
+import 'package:portal_orbita/features/auth/data/staff_profile.dart';
+import 'package:portal_orbita/features/auth/presentation/login_screen.dart';
 
 import 'helpers.dart';
 
@@ -24,10 +24,8 @@ Future<void> dismissSnackBar(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> wait900(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 900));
-  await tester.pumpAndSettle();
-}
+Future<void> openAdmin(WidgetTester tester) =>
+    pumpTestApp(tester, repository: staffRepository(StaffRole.admin));
 
 void main() {
   test('status de chamado avança em sentido único', () {
@@ -39,9 +37,14 @@ void main() {
   testWidgets('painel mostra indicadores e leva às abas certas', (
     tester,
   ) async {
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
 
-    expect(find.text('ÓRBITA ADMIN · PORTAL SEPARADO'), findsOneWidget);
+    expect(find.text('ÓRBITA ADMIN · DEMONSTRAÇÃO'), findsOneWidget);
+    expect(find.text('Funcionário de teste'), findsOneWidget);
+    expect(
+      find.text('Verificação em duas etapas · Demonstração'),
+      findsOneWidget,
+    );
     for (final text in ['1.284', '6', '2', '99,8%']) {
       expect(find.text(text), findsOneWidget);
     }
@@ -64,7 +67,7 @@ void main() {
   });
 
   testWidgets('usuários filtram, bloqueiam e recebem convite', (tester) async {
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
     await openTab(tester, 'Usuários');
 
     await tester.enterText(find.byType(TextField).first, 'nakamura');
@@ -76,7 +79,7 @@ void main() {
 
     await tapVisible(tester, find.text('João P. Silva'));
     await tapVisible(tester, find.text('Desbloquear conta'));
-    expect(find.text('Conta desbloqueada.'), findsOneWidget);
+    expect(find.text('Desbloqueio simulado.'), findsOneWidget);
     expect(find.text('Bloqueado'), findsNothing);
 
     await tapVisible(tester, find.text('Convidar usuário'));
@@ -100,7 +103,7 @@ void main() {
   });
 
   testWidgets('chamado é assumido, resolvido e respondido', (tester) async {
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
     await openTab(tester, 'Chamados');
 
     expect(find.widgetWithText(ChoiceChip, 'Abertos (5)'), findsOneWidget);
@@ -132,7 +135,7 @@ void main() {
   });
 
   testWidgets('categoria filtra os chamados abertos', (tester) async {
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
     await openTab(tester, 'Chamados');
     await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Requerimento'));
     expect(find.text('#REQ-0087 · Exportar frequência em planilha'), findsOne);
@@ -156,7 +159,7 @@ void main() {
     expect(find.text('Informe o e-mail administrativo.'), findsOneWidget);
     expect(find.text('Use o formato dd/mm/aaaa.'), findsOneWidget);
 
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
     await openTab(tester, 'Permissões');
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'adm.ana@orbita.edu');
@@ -174,10 +177,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(fields.at(0), 'adm.lucas@orbita.edu');
     await tapVisible(tester, find.text('Enviar para aprovação'));
-    expect(
-      find.text('Pedido enviado para aprovação de outro superadmin.'),
-      findsOneWidget,
-    );
+    expect(find.text('Pedido de aprovação simulado.'), findsOneWidget);
     expect(find.text('Administrador de TI · adm.lucas@orbita.edu'), findsOne);
 
     await openTab(tester, 'Auditoria');
@@ -185,7 +185,7 @@ void main() {
   });
 
   testWidgets('auditoria filtra hoje, sete dias e críticos', (tester) async {
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
     await openTab(tester, 'Auditoria');
 
     expect(find.text('Papel removido · Suporte N1'), findsNothing);
@@ -199,10 +199,10 @@ void main() {
   testWidgets('sair volta ao login administrativo sem histórico', (
     tester,
   ) async {
-    await openAdminRoute(tester, AppRoutes.admin);
+    await openAdmin(tester);
     await tester.tap(find.byTooltip('Sair do portal administrativo'));
     await tester.pumpAndSettle();
-    expect(find.byType(AdminLoginScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     expect(navigator.canPop(), isFalse);
   });
@@ -212,13 +212,13 @@ void main() {
       tester,
     ) async {
       useViewport(tester, size, textScale: 2);
-      await openAdminRoute(tester, AppRoutes.adminLogin);
-      await tester.ensureVisible(find.text('Continuar'));
+      await pumpTestApp(tester);
+      await tapVisible(tester, find.text('Acesso administrativo'));
+      await tester.ensureVisible(find.text('ENTRAR NO PORTAL'));
       await tester.pumpAndSettle();
-      await openAdminRoute(tester, AppRoutes.adminMfa);
-      await tester.ensureVisible(find.text('Usar chave de segurança'));
-      await tester.pumpAndSettle();
-      await openAdminRoute(tester, AppRoutes.admin);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await openAdmin(tester);
       for (final (tab, lastText) in [
         ('Painel', '5 chamados de suporte abertos'),
         ('Usuários', 'Convidar usuário'),

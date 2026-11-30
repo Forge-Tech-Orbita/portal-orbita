@@ -114,7 +114,6 @@ void main() {
     AppRoutes.professorNewMaterial,
     AppRoutes.coordination,
     AppRoutes.coordinationNewMaterial,
-    AppRoutes.adminLogin,
     AppRoutes.adminMfa,
     AppRoutes.admin,
   ]) {
@@ -129,7 +128,7 @@ void main() {
     });
   }
 
-  testWidgets('aluno e admin autenticados não abrem o painel administrativo', (
+  testWidgets('só o admin autenticado abre o painel; rota MFA fica fechada', (
     tester,
   ) async {
     await loginAs(tester);
@@ -143,6 +142,11 @@ void main() {
     tester.platformDispatcher.defaultRouteNameTestValue = AppRoutes.admin;
     addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
     await pumpTestApp(tester, repository: staffRepository(StaffRole.admin));
+    expect(find.byType(AdminShell), findsOneWidget);
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.adminMfa);
+    await tester.pumpAndSettle();
     expect(find.text('Área indisponível para esta sessão.'), findsOneWidget);
     expect(find.byType(AdminShell), findsNothing);
   });

@@ -83,6 +83,21 @@ git diff --check
 
 Para compilar a versão Web, use `flutter build web --no-pub`.
 
+### Assinatura do Android (release)
+
+Para gerar um APK/AAB de release assinado com a chave da equipe, crie
+`android/key.properties` (ignorado pelo Git) com:
+
+```properties
+storePassword=<senha do keystore>
+keyPassword=<senha da chave>
+keyAlias=<alias da chave>
+storeFile=<caminho do .jks, relativo a android/app>
+```
+
+Sem esse arquivo, o build de release usa a chave de debug, adequada apenas para
+testes locais. Nunca versione o keystore (`*.jks`/`*.keystore`) nem as senhas.
+
 ### Build Web e publicação manual
 
 ```bash

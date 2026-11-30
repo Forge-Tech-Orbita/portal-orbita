@@ -25,7 +25,9 @@ abstract final class CoordinationTab {
 }
 
 class CoordinationShell extends StatefulWidget {
-  const CoordinationShell({super.key});
+  const CoordinationShell({super.key, required this.name});
+
+  final String name;
 
   @override
   State<CoordinationShell> createState() => _CoordinationShellState();
@@ -62,6 +64,7 @@ class _CoordinationShellState extends State<CoordinationShell> {
           index: _index,
           children: [
             CoordinationPanelScreen(
+              name: widget.name,
               onPublishEvent: () =>
                   setState(() => _index = CoordinationTab.publish),
               onPostMaterial: _newMaterial,

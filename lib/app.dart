@@ -216,10 +216,10 @@ class _MainAppState extends State<MainApp> {
             ),
         ],
       ),
-      AppRoutes.coordination => const CoordinationShell(),
-      AppRoutes.coordinationNewMaterial => const NewMaterialScreen(
+      AppRoutes.coordination => CoordinationShell(name: _session.staff!.name),
+      AppRoutes.coordinationNewMaterial => NewMaterialScreen(
         audienceLabel: 'Para quem',
-        author: 'Coordenação',
+        author: _session.staff!.name,
         audienceOptions: coordinationAudiences,
       ),
       _ => const Scaffold(
@@ -238,7 +238,7 @@ class _MainAppState extends State<MainApp> {
       case StaffRole.professor:
         return ProfessorShell(name: _session.staff!.name);
       case StaffRole.coordination:
-        return const CoordinationShell();
+        return CoordinationShell(name: _session.staff!.name);
       case StaffRole.admin:
         return _accessUnavailable(
           'O acesso administrativo ainda não está disponível.',

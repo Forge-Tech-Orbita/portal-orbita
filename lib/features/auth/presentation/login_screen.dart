@@ -38,13 +38,13 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _switchAccess() {
+  void _switchAccess(StaffRole? role) {
     _formKey.currentState!.reset();
     _registration.clear();
     _password.clear();
     setState(() {
       _institution = institutions.keys.first;
-      _staffRole = _staffRole == null ? StaffRole.professor : null;
+      _staffRole = role;
     });
   }
 
@@ -75,11 +75,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 32),
                       const OrbitLogo(),
                       const SizedBox(height: 28),
-                      Text(
-                        _staffRole == null
-                            ? 'Acesso do aluno · Firebase'
-                            : 'Acesso do professor · Firebase',
-                      ),
+                      Text(switch (_staffRole) {
+                        StaffRole.professor => 'Acesso do professor · Firebase',
+                        StaffRole.coordination =>
+                          'Acesso da coordenação · Firebase',
+                        _ => 'Acesso do aluno · Firebase',
+                      }),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
                         initialValue: _institution,
@@ -172,16 +173,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             'Encerrar sessão e tentar novamente',
                           ),
                         ),
-                      TextButton(
-                        onPressed: busy || (session?.hasAccount ?? false)
-                            ? null
-                            : _switchAccess,
-                        child: Text(
-                          _staffRole == null
-                              ? 'Acesso do professor'
-                              : 'Voltar ao acesso do aluno',
-                        ),
-                      ),
+                      for (final (role, label) in const [
+                        (null, 'Voltar ao acesso do aluno'),
+                        (StaffRole.professor, 'Acesso do professor'),
+                        (StaffRole.coordination, 'Acesso da coordenação'),
+                      ])
+                        if (_staffRole != role)
+                          TextButton(
+                            onPressed: busy || (session?.hasAccount ?? false)
+                                ? null
+                                : () => _switchAccess(role),
+                            child: Text(label),
+                          ),
                     ],
                   ),
                 ),

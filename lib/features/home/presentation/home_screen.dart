@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_routes.dart';
-import '../../../core/mock/notices_mock.dart';
 import '../../../core/mock/student_mock.dart';
 import '../../auth/data/academic_session.dart';
+import '../../notices/data/notices_controller.dart';
 import '../../../core/models/app_notification.dart';
 import '../../../core/widgets/notice_tile.dart';
 import '../../../core/widgets/page_heading.dart';
@@ -25,6 +25,7 @@ class HomeScreen extends StatelessWidget {
     final student =
         AcademicSessionScope.maybeOf(context)?.profile?.student ?? demoStudent;
     final nextClass = this.nextClass;
+    final mural = NoticesScope.maybeOf(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -99,10 +100,28 @@ class HomeScreen extends StatelessWidget {
             actionLabel: 'ver tudo',
             onAction: () => Navigator.of(context).pushNamed(AppRoutes.notices),
           ),
-          for (final notice in recentNotices) ...[
-            NoticeTile(notice: notice, compact: true),
-            const SizedBox(height: 8),
-          ],
+          if (mural?.loading ?? false)
+            const Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: 'Carregando avisos',
+              ),
+            )
+          else if (mural?.error != null) ...[
+            Text(mural!.error!),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: mural.reload,
+                child: const Text('Tentar novamente'),
+              ),
+            ),
+          ] else if (mural == null || mural.notices.isEmpty)
+            const Text('Nenhum aviso publicado para o seu curso.')
+          else
+            for (final notice in mural.notices.take(2)) ...[
+              NoticeTile(notice: notice, compact: true),
+              const SizedBox(height: 8),
+            ],
         ],
       ),
     );

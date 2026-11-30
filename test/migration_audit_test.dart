@@ -19,7 +19,7 @@ const _secondaryRoutes = [
   (AppRoutes.library, '18 dias'),
   (AppRoutes.catalog, 'Revista de Computação Aplicada'),
   (AppRoutes.materials, 'Manual do Aluno 2026'),
-  (AppRoutes.notices, '16/11/2026'),
+  (AppRoutes.notices, '10/11/2026 · 12:00'),
   (AppRoutes.notifications, 'Marcar todas como lidas'),
   (AppRoutes.support, 'Acesse Notas → toque na disciplina.'),
   (AppRoutes.newTicket, 'Cancelar'),

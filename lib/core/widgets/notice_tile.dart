@@ -14,15 +14,23 @@ class NoticeTile extends StatelessWidget {
 
   final Notice notice;
 
-  /// Versão em card com título curto e resumo, usada no Início.
+  /// Versão em card com título e início do texto, usada no Início.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final tag = StatusTag(
-      label: notice.category.label,
-      tone: noticeTone(notice.category),
+    final tag = Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        StatusTag(
+          label: notice.category.label,
+          tone: noticeTone(notice.category),
+        ),
+        if (notice.cancelled)
+          const StatusTag(label: 'Cancelado', tone: TagTone.neutral),
+      ],
     );
 
     if (compact) {
@@ -35,12 +43,11 @@ class NoticeTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(notice.title, style: textTheme.bodyLarge),
                     Text(
-                      notice.shortTitle ?? notice.title,
-                      style: textTheme.bodyLarge,
-                    ),
-                    Text(
-                      notice.summary ?? notice.body,
+                      notice.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall,
                     ),
                   ],

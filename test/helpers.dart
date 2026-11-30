@@ -8,11 +8,13 @@ import 'package:portal_orbita/features/auth/data/staff_profile.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_grades_repository.dart';
+import 'notices_fixtures.dart';
 
 Future<FakeAuthRepository> pumpTestApp(
   WidgetTester tester, {
   FakeAuthRepository? repository,
   FakeGradesRepository? gradesRepository,
+  FakeNoticesRepository? noticesRepository,
 }) async {
   final auth = repository ?? FakeAuthRepository();
   addTearDown(auth.dispose);
@@ -20,6 +22,7 @@ Future<FakeAuthRepository> pumpTestApp(
     MainApp(
       authRepository: auth,
       gradesRepository: gradesRepository ?? FakeGradesRepository(),
+      noticesRepository: noticesRepository ?? FakeNoticesRepository(),
     ),
   );
   await tester.pumpAndSettle();

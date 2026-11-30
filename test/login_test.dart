@@ -378,6 +378,28 @@ void main() {
     await pumpTestApp(tester);
     await tapVisible(tester, find.text('Esqueci minha senha'));
     expect(find.textContaining('Solicite a redefinição'), findsOneWidget);
+    await tapVisible(tester, find.text('Entendi'));
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('alterna a visibilidade da senha sem perder o texto', (
+    tester,
+  ) async {
+    await pumpTestApp(tester);
+    await enterCredentials(tester);
+    EditableText password() => tester.widget<EditableText>(
+      find.descendant(
+        of: find.byType(TextFormField).last,
+        matching: find.byType(EditableText),
+      ),
+    );
+
+    expect(password().obscureText, isTrue);
+    await tapVisible(tester, find.byTooltip('Mostrar senha'));
+    expect(password().obscureText, isFalse);
+    expect(password().controller.text, 'test-only');
+    await tapVisible(tester, find.byTooltip('Ocultar senha'));
+    expect(password().obscureText, isTrue);
   });
 
   testWidgets(

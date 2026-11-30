@@ -7,6 +7,7 @@ import 'package:portal_orbita/features/materials/presentation/new_material_scree
 import 'package:portal_orbita/features/professor/data/professor.dart';
 import 'package:portal_orbita/features/professor/data/professor_mock.dart';
 import 'package:portal_orbita/features/professor/presentation/attendance_screen.dart';
+import 'package:portal_orbita/features/professor/presentation/professor_notice_screen.dart';
 import 'package:portal_orbita/features/professor/presentation/professor_shell.dart';
 
 import 'helpers.dart';
@@ -79,7 +80,8 @@ void main() {
       expect(find.text(text), findsOneWidget);
     }
     expect(find.text('3 alunos abaixo de 75% em IA'), findsOneWidget);
-    expect(find.text('Comunicado lido por 31 de 38'), findsOneWidget);
+    expect(find.text('Último comunicado'), findsOneWidget);
+    expect(find.textContaining('lido por'), findsNothing);
     expect(
       find.text(
         'Notas e chamada são lançadas no sistema acadêmico da instituição.',
@@ -220,9 +222,45 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('alunos notificados'), findsOneWidget);
+    expect(find.textContaining('nenhum aluno é notificado'), findsOneWidget);
     expect(find.text('Prova adiada'), findsOneWidget);
     expect(find.text('Aula de revisão na segunda'), findsOneWidget);
+    expect(find.text('Notificar alunos'), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.textContaining('lido por'), findsNothing);
+  });
+
+  testWidgets('comunicado publicado guarda a mensagem com quebras de linha', (
+    tester,
+  ) async {
+    final published = <ClassNotice>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfessorNoticeScreen(
+            notices: professorNotices,
+            onPublished: published.add,
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextFormField).at(0), '  Prova adiada ');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      '  Linha 1\nLinha 2  ',
+    );
+    await tapVisible(tester, find.text('Publicar comunicado'));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+
+    expect(published, hasLength(1));
+    expect(published.single.title, 'Prova adiada');
+    expect(published.single.message, 'Linha 1\nLinha 2');
+    expect(published.single.classCode, teachingClasses.first.code);
+    expect(published.single.id, isNotEmpty);
+    expect(find.textContaining('nenhum aluno é notificado'), findsOneWidget);
+    expect(find.textContaining('alunos notificados'), findsNothing);
   });
 
   testWidgets('avatar encerra a sessão do professor', (tester) async {

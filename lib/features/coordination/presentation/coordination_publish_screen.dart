@@ -4,7 +4,6 @@ import '../../../core/models/learning_material.dart';
 import '../../../core/widgets/info_card.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/page_heading.dart';
-import '../../../core/widgets/status_tag.dart';
 import '../data/coordination.dart';
 import '../data/coordination_mock.dart';
 
@@ -24,6 +23,21 @@ String? validateEventDate(String? value) {
 
 String? validateEventTime(String? value) =>
     _timePattern.hasMatch((value ?? '').trim()) ? null : 'Use hh:mm.';
+
+/// Une data e horário já aprovados por [validateEventDate] e
+/// [validateEventTime].
+DateTime parseEventDateTime(String date, String time) {
+  final [day, month, year] = date.trim().split('/').map(int.parse).toList();
+  final [hour, minute] = time.trim().split(':').map(int.parse).toList();
+  return DateTime(year, month, day, hour, minute);
+}
+
+String formatEventDateTime(DateTime value) {
+  String pad(int number, [int width = 2]) =>
+      number.toString().padLeft(width, '0');
+  return '${pad(value.day)}/${pad(value.month)}/${pad(value.year, 4)} · '
+      '${pad(value.hour)}:${pad(value.minute)}';
+}
 
 class CoordinationPublishScreen extends StatefulWidget {
   const CoordinationPublishScreen({
@@ -59,18 +73,28 @@ class _CoordinationPublishScreenState extends State<CoordinationPublishScreen> {
 
     FocusScope.of(context).unfocus();
     setState(() => _sending = true);
-    // shortcut: publicação simulada no mural, sem envio real.
+    // shortcut: publicação simulada, sem envio real aos alunos.
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
 
     final now = DateTime.now();
     widget.onPublished(
       CoursePost(
+        // shortcut: ID local da sessão, sem backend para gerar identificadores.
+        id: now.microsecondsSinceEpoch.toString(),
         title: _title.text.trim(),
+        description: _description.text.trim(),
         kind: _kind,
-        audience: _audience.audiences.first.toLowerCase(),
+        audience: _audience.label,
         date:
             '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}',
+        event: _isEvent
+            ? (
+                startsAt: parseEventDateTime(_date.text, _time.text),
+                place: _place.text.trim(),
+                askConfirmation: _askConfirmation,
+              )
+            : null,
       ),
     );
     for (final controller in [_title, _date, _time, _place, _description]) {
@@ -80,7 +104,12 @@ class _CoordinationPublishScreenState extends State<CoordinationPublishScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text('${_kind.label} publicado no mural.')),
+        SnackBar(
+          content: Text(
+            '${_kind.label} salvo na lista local. '
+            'Demonstração: nenhum aluno é notificado.',
+          ),
+        ),
       );
   }
 
@@ -104,7 +133,7 @@ class _CoordinationPublishScreenState extends State<CoordinationPublishScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const PageHeading(
-              overline: 'Mural do curso',
+              overline: 'Coordenação do curso',
               title: 'Eventos e comunicados',
             ),
             const SizedBox(height: 10),
@@ -221,11 +250,19 @@ class _CoordinationPublishScreenState extends State<CoordinationPublishScreen> {
                     : null,
               ),
             ),
+            const SizedBox(height: 12),
+            Text(
+              'Demonstração local: a publicação fica só nesta sessão e não é '
+              'enviada nem notificada aos alunos.',
+              style: textTheme.bodySmall,
+            ),
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: _sending ? null : _publish,
               icon: const Icon(Icons.send_outlined, size: 18),
-              label: Text(_sending ? 'PUBLICANDO...' : 'Publicar no mural'),
+              label: Text(
+                _sending ? 'PUBLICANDO...' : 'Publicar na lista local',
+              ),
             ),
             const SizedBox(height: 16),
             Text('Publicados', style: textTheme.titleMedium),
@@ -240,15 +277,71 @@ class _CoordinationPublishScreenState extends State<CoordinationPublishScreen> {
                   title: post.title,
                   subtitle:
                       '${post.kind.label} · ${post.audience} · ${post.date}',
-                  trailing: StatusTag(
-                    label: post.kind.label,
-                    tone: post.kind == PostKind.event
-                        ? TagTone.danger
-                        : TagTone.info,
+                  showChevron: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _PostDetailScreen(post: post),
+                    ),
                   ),
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PostDetailScreen extends StatelessWidget {
+  const _PostDetailScreen({required this.post});
+
+  final CoursePost post;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final event = post.event;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(post.kind.label)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(post.title, style: textTheme.titleLarge),
+              const SizedBox(height: 12),
+              InfoCard(
+                icon: Icons.groups_outlined,
+                title: post.audience,
+                subtitle: 'Publicado em ${post.date}',
+              ),
+              if (event != null) ...[
+                const SizedBox(height: 8),
+                InfoCard(
+                  icon: Icons.event_outlined,
+                  title: formatEventDateTime(event.startsAt),
+                  subtitle: event.askConfirmation
+                      ? 'Pede confirmação de presença'
+                      : 'Não pede confirmação de presença',
+                ),
+                const SizedBox(height: 12),
+                Text('Local', style: textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(event.place, style: textTheme.bodyLarge),
+              ],
+              const SizedBox(height: 12),
+              Text('Descrição', style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(post.description, style: textTheme.bodyLarge),
+              const SizedBox(height: 16),
+              Text(
+                'Demonstração local: este conteúdo não foi enviado aos alunos.',
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

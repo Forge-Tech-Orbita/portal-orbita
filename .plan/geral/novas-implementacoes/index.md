@@ -24,7 +24,7 @@ e à próxima aula da Home.
 | --- | --- | --- | --- |
 | D01 | Confirmar escopo inicial, responsável pela revisão e reserva de arquivos de cada sessão | Início de cada sessão | A combinar no grupo |
 | D02 | Aprovar campos, consultas, limites, regras, dados fictícios e responsável pelo provisionamento para cada frente remota | Sessões com Firestore | Pendente por sessão |
-| D03 | Fechar detalhes de eventos locais: data, hora, fuso e públicos suportados | S02 | Pendente |
+| D03 | Fechar detalhes de eventos locais: data, hora, fuso e públicos suportados | S02 | Definida: data e hora locais do aparelho, sem fuso, exibidas como digitadas; um público por publicação |
 | D04 | Aprovar cálculo, arredondamento e tratamento de etapa incompleta | S03 | Pendente |
 | D05 | Fechar origem e entrega inicial de notificações e como impedir que uma excluída reapareça; definir consulta do badge | S05 | Pendente |
 | D06 | Aprovar identidade dos funcionários, fonte de papéis/vínculos, resolução de sessão, rotas e separação da demo | S11–S14 | Definida: matrícula e senha via Firebase Auth, vínculo protegido `staff/{uid}`, um papel e uma instituição por conta; atalhos sem autenticação removidos |
@@ -143,7 +143,7 @@ pendente**.
 | Sessão | Implementado por (`@` GitHub) | Status | Branch / PR / SHA | Escopo resolvido / validações / pendências |
 | --- | --- | --- | --- | --- |
 | S01 | — | Planejada | — | — |
-| S02 | — | Planejada | — | — |
+| S02 | @EduBelfort06 | Implementado — validação pendente | `fix/preservar-eventos-da-coordenacao` / [PR #59](https://github.com/Forge-Tech-Orbita/portal-orbita/pull/59) / `adaa688` | Publicação local preserva ID, descrição, público e, em evento, data, hora, local e pedido de confirmação; detalhes abrem pela lista. Textos não prometem envio ao aluno. Etiqueta de tipo removida dos cards por falta de largura com texto 2×; o tipo segue no subtítulo e no ícone. Sem Firebase. Análise sem diagnósticos novos e 317 testes Flutter aprovados. Aceite em celular pendente na rodada conjunta. |
 | S03 | — | Planejada | — | — |
 | S04 | — | Planejada | — | — |
 | S05 | — | Planejada | — | — |
